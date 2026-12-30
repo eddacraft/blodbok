@@ -5,69 +5,135 @@
   </picture>
 </h1>
 
-blodbok turns Markdown into a searchable static site. **Blood is the primary implementation.** One executable reads the project, renders Markdown and Mermaid, checks links and writes a site with local search. Site generation works offline.
+blodbok turns Markdown into fast, searchable documentation sites. One binary, with everything you need built in.
 
-This is a development preview for trusted projects whose entire input tree can be public. Keep private material outside the project. Even media referenced only by drafts can be copied. Use the [Rust compatibility preview](RUST.md) for governed publishing, agent exports, freshness, verified examples, versioned docs and live reload.
+[Quick start](#quick-start) · [What it does](#what-it-does) · [Commands](#commands) · [Two builds](#two-builds) · [Preview limits](#preview-limits) · [Develop](#develop)
 
-Source: [github.com/eddacraft/blodbok](https://github.com/eddacraft/blodbok).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/manual-dark.webp">
+  <img src="docs/brand/manual-light.webp" alt="The blodbok manual: a sidebar of pages, the Introduction page with its quick start, and an outline of headings on the right">
+</picture>
 
-## Preview limits
+> [!IMPORTANT]
+> blodbok is a development preview. There are no releases yet, so you build it from source. Use it only for projects you trust and whose every file can be public. See [preview limits](#preview-limits).
 
-- Blood covers `init`, `demo`, `check`, `build` and `migrate`. Live reload and governed collections stay on the Rust executable.
-- Use trusted input only. The renderer does not sandbox hostile documents. Blood renders Mermaid in process without a time limit, so a bad diagram can crash or stall the build.
-- MDX, JSX and framework plugins are unsupported.
-- No Blood release or public deployment is authorised by this source tree.
-- `plans/verification/` holds synthetic fixtures used by the tests. It is not product documentation.
+## Quick start
 
-## Build and try it
-
-On x86-64 Linux, install Node.js 22 or later, curl, tar, binutils and Clang 19. For Ubuntu with clang-19 installed, run the following from a clean checkout.
+On x86-64 Linux, install Node.js 22 or later, curl, tar, binutils and Clang 16 or later. Then, from a clean checkout:
 
 ```sh
-export PATH="/usr/lib/llvm-19/bin:$PATH"
 make
 export PATH="$PWD/target/blood:$PATH"
-blodbok --version
 blodbok demo handbook
-blodbok check handbook
 blodbok build handbook
 ```
 
-Serve `handbook/dist/` on a static HTTP server with directory indexes. Edit a page under `handbook/docs/`, then run `blodbok build handbook` and refresh. For a two-page starter, use `blodbok init manual` in a fresh directory.
+If `clang` is not on your PATH, add it first. For the Ubuntu `clang-19` package, that is `export PATH="/usr/lib/llvm-19/bin:$PATH"`. The first build downloads a pinned compiler and checks its SHA-256 digest. After that, generating a site needs no network.
+
+`handbook/dist/` now holds the illustrated manual shown above. Serve it with any static server that supports directory indexes:
+
+```sh
+python3 -m http.server 8000 --directory handbook/dist
+```
+
+Open [localhost:8000](http://localhost:8000/). To change a page, edit it under `handbook/docs/`, run `blodbok build handbook` again and refresh.
+
+## Start your own site
+
+```sh
+blodbok init manual
+blodbok check manual
+blodbok build manual
+```
+
+`init` creates two pages and a settings file:
+
+```text
+manual/
+  blodbok.toml      site name, theme, tabs, redirects
+  docs/
+    index.md        /
+    guide.md        /guide/
+```
+
+The first H1 is the page title. Link to other pages by their Markdown path, such as `[the guide](guide.md#build-the-site)`. A broken link fails the build.
+
+Coming from Docusaurus? `blodbok migrate docs new-site` imports a Markdown tree into a new project and leaves the original untouched.
+
+## What it does
+
+- **Search:** every heading is a search target. The index is a local file that loads when a reader first searches.
+- **Diagrams:** Mermaid fences become SVG at build time.
+- **Checks:** links, headings, images and diagrams are validated before `dist/` is replaced. A failed build leaves the previous site in place.
+- **Navigation:** the sidebar follows your folders. Add tabs, groups, redirects and a footer in `blodbok.toml`.
+- **Reading:** light and dark themes, highlighted code, code tabs, callouts, image zoom and copy buttons.
+- **Publishing:** plain HTML for any static host, with optional sitemap, canonical links and RSS and Atom feeds.
+- **Theming:** your own logo, stylesheets and fonts.
+
+## Commands
 
 | Command | Behaviour |
 | --- | --- |
+| `blodbok init <folder>` | Create a two-page starter |
+| `blodbok demo <folder>` | Create the illustrated manual |
 | `blodbok check [folder]` | Validate the site without writing it |
 | `blodbok check [folder] --routes routes.txt` | Also check public paths and fragments, one per line |
-| `blodbok build [folder]` | Stage the site and replace its generated `dist/` after validation |
-| `blodbok migrate docs new-site` | Import a Markdown tree into a new project |
-| `blodbok demo folder` | Create the illustrated Blood manual |
-| `blodbok init folder` | Create a minimal site |
+| `blodbok build [folder]` | Validate the site, then replace its generated `dist/` |
+| `blodbok migrate <docs> <new-site>` | Import a Markdown tree into a new project |
 
-The current directory is the default for check and build. Keep `blodbok.toml` next to `docs/`. Start with `docs/index.md` and link to Markdown source files. The first H1 supplies the page title. Local assets, nested navigation, redirects, blog feeds, search and diagrams are generated at build time. MDX is unsupported. Mermaid runs in process without a worker timeout.
+`check` and `build` use the current directory when you leave out the folder.
 
-## Develop in Blood
+## Two builds
 
-Work in [blood/](blood/) and the shared [reader](web/). [The build](scripts/build.mjs) verifies the Blood 0.0.28 compiler and source archives using pinned SHA-256 digests. It caches archives in `target/cache/`, creates a temporary offline workspace, embeds the reader and demo and installs `target/blood/blodbok`. Run `node scripts/build.mjs` directly without Make. Windows uses `blodbok.exe`. Node and the compiler are build tools only.
+This repository holds two implementations. **Blood is the primary one**, and everything above describes it. The Rust build is a compatibility preview for features that Blood does not have yet.
 
-- `make smoke` builds and checks the demo, command handling, search targets, diagrams and failed builds without Rust.
-- `make test` also uses rustc 1.100.0 to run the existing CLI and publishing tests against the Blood executable. The test drivers launch the binary as a separate process.
-- `make package` prepares a local development archive with its checksum and notices under `target/blood/`. That archive is not a release.
-- `make reference` builds Rust into `target/release/` for compatibility checks. Running Cargo always selects Rust. The original [example](example/) remains a shared benchmark fixture. [Demo overrides](blood/demo/) describe the Blood CLI.
+| | Blood | Rust |
+| --- | --- | --- |
+| Build it with | `make` | `make reference` |
+| Executable | `target/blood/blodbok` | `target/release/blodbok` |
+| `init`, `demo`, `check`, `build`, `migrate` | yes | yes |
+| Live reload with `blodbok serve` | no | yes |
+| [Versioned docs](docs/versioned-docs.md), freshness checks, [verified examples](docs/cli-examples.md) | no | yes |
+| Governed publishing and agent exports | no | yes |
 
-### Compare full site builds
+See the [Rust compatibility preview](RUST.md) for its commands and full reference.
 
-Build both executables with `make build reference`. Run `node scripts/compare-sites.mjs` for the example or pass a trusted public project directory as the first argument. The driver makes isolated copies, checks the output file list, static assets, search targets and diagram presence, then records 51 alternating rebuilds per binary after warm-up. It checks the outputs again before printing timings and binary sizes. Rendering still needs a visual review.
+## Preview limits
 
-## Documentation
+- **Everything under `docs/` can become public.** Images and other media are copied even if only a draft uses them. Keep private files outside the project.
+- **Trusted input only.** The renderer does not sandbox hostile documents. Blood renders Mermaid in process without a time limit, so a bad diagram can crash or stall the build.
+- **Markdown only.** MDX, JSX and framework plugins are unsupported.
+- **No release.** No Blood release or public deployment is authorised by this source tree.
 
-- [Rust compatibility preview](RUST.md)
-- [CLI example checks](docs/cli-examples.md)
-- [Versioned documentation](docs/versioned-docs.md)
-- [Offline reader rehearsal](docs/offline-reader.md)
-- [Release runbook](docs/release-runbook.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security](SECURITY.md)
+## Develop
+
+Blood sources are in [blood/](blood/), the reader interface in [web/](web/) and the Rust build in [src/](src/). Node and the compiler are build tools only.
+
+| Command | What it runs |
+| --- | --- |
+| `make` | Build the Blood executable |
+| `make smoke` | Build, then check the demo, commands, search targets, diagrams and failed builds. Needs no Rust. |
+| `make test` | The smoke checks plus the CLI and publishing tests. Needs rustc 1.100.0. |
+| `make package` | Make a local development archive with its checksum and notices. This is not a release. |
+| `make reference` | Build the Rust executable |
+
+<details>
+<summary>How the Blood build works</summary>
+
+[scripts/build.mjs](scripts/build.mjs) verifies the Blood 0.0.28 compiler and source archives against pinned SHA-256 digests and caches them in `target/cache/`. It creates a temporary offline workspace, embeds the reader and demo, and installs `target/blood/blodbok`. Without Make, run `node scripts/build.mjs`. On Windows the executable is `blodbok.exe`.
+
+The [example](example/) manual is a shared fixture for both builds. [Demo overrides](blood/demo/) replace the pages that differ in the Blood CLI. `plans/verification/` holds synthetic test fixtures, not product documentation.
+
+</details>
+
+<details>
+<summary>Compare the two builds</summary>
+
+Build both with `make build reference`, then run `node scripts/compare-sites.mjs`. It uses the example, or a trusted public project folder given as the first argument. The driver works on isolated copies and checks the output file list, static assets, search targets and diagram presence. It then records 51 alternating rebuilds per binary after warm-up, checks the outputs again, and prints timings and binary sizes. Rendering still needs a visual review. See [benchmarks](benchmarks/README.md) for how to measure and report results.
+
+</details>
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request, and report vulnerabilities through [SECURITY.md](SECURITY.md). Maintainers can also use the [offline reader rehearsal](docs/offline-reader.md) and the [release runbook](docs/release-runbook.md), which covers the Rust preview.
 
 ## Choose a project
 
@@ -75,4 +141,4 @@ Choose **blodbok** for a searchable manual built from Markdown. Choose [edda-web
 
 ## Licence
 
-[Apache-2.0](LICENSE). See [Blood notices](blood/ACKNOWLEDGEMENTS.md) and the separate [Rust inventory](ACKNOWLEDGEMENTS.md). The [release runbook](docs/release-runbook.md) covers the Rust preview. No Blood release or deployment has been authorised.
+[Apache-2.0](LICENSE). Third-party notices: [Blood](blood/ACKNOWLEDGEMENTS.md) and [Rust](ACKNOWLEDGEMENTS.md).
