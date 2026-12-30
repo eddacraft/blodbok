@@ -43,7 +43,7 @@ The current directory is the default for check and build. Keep `blodbok.toml` ne
 
 ## Develop in Blood
 
-Work in [blood/](blood/) and the shared [reader](web/). [The build](scripts/build.mjs) verifies the Blood 0.0.26 compiler and source archives using pinned SHA-256 digests. It caches archives in `target/cache/`, creates a temporary offline workspace, embeds the reader and demo and installs `target/blood/blodbok`. Run `node scripts/build.mjs` directly without Make. Windows uses `blodbok.exe`. Node and the compiler are build tools only.
+Work in [blood/](blood/) and the shared [reader](web/). [The build](scripts/build.mjs) verifies the Blood 0.0.28 compiler and source archives using pinned SHA-256 digests. It caches archives in `target/cache/`, creates a temporary offline workspace, embeds the reader and demo and installs `target/blood/blodbok`. Run `node scripts/build.mjs` directly without Make. Windows uses `blodbok.exe`. Node and the compiler are build tools only.
 
 - `make smoke` builds and checks the demo, command handling, search targets, diagrams and failed builds without Rust.
 - `make test` also uses rustc 1.100.0 to run the existing CLI and publishing tests against the Blood executable. The test drivers launch the binary as a separate process.
