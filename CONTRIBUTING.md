@@ -40,3 +40,7 @@ Keep `Cargo.lock` unchanged unless the change updates a dependency on purpose.
 ## Fixtures
 
 `plans/verification/` contains synthetic fixtures required by the tests. Change those files only with the tests and pinned digests that depend on them.
+
+## Plans and benchmarks
+
+Open generator work is in the [delivery plan](plans/index.aps.md). To compare speed and size, follow [benchmarks](benchmarks/README.md).
