@@ -39,7 +39,7 @@ jobs:
           package-manager-cache: false
       - name: Build Blood and run public CLI contracts
         run: |
-          # Blood 0.0.26 supports Clang 16+. Use the hosted toolchain.
+          # Blood 0.0.28 supports Clang 16+. Use the hosted toolchain.
           clang --version
           test "$(clang -dumpversion | cut -d. -f1)" -ge 16
           export BLOOD_CC="$(command -v clang)"
