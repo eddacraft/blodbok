@@ -64,6 +64,10 @@ Build both executables with `make build reference`. Run `node scripts/compare-si
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
 
+## Choose a project
+
+Choose **blodbok** for a searchable manual built from Markdown. Choose [edda-web](https://github.com/eddacraft/edda-web) to build custom pages, interactive components and request handlers in Blood. You can use both independently or [share public articles](docs/portable-markdown.md) between an application and its manual.
+
 ## Licence
 
 [Apache-2.0](LICENSE). See [Blood notices](blood/ACKNOWLEDGEMENTS.md) and the separate [Rust inventory](ACKNOWLEDGEMENTS.md). The [release runbook](docs/release-runbook.md) covers the Rust preview. No Blood release or deployment has been authorised.

@@ -2,6 +2,8 @@
 
 ## Unreleased — Blood development build
 
+The Blood CLI now rejects leading `+++` TOML frontmatter in `check`, `build` and `migrate` before it can appear in HTML or search. See [how to share public articles with edda-web](docs/portable-markdown.md).
+
 These settings work in both the Blood and Rust builds.
 
 - Add a site footer with `footer_text` and `footer_links`.
