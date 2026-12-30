@@ -1,0 +1,43 @@
+/* eddacraft header for blodbok's own manual. Values follow the eddacraft design tokens v2.2.0. */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("JetBrainsMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+header {
+  --paper: #e4e4e7;
+  --ink: #0d0d0f;
+  --subtle: #606166;
+  --line: #bdbdc0;
+  --soft: #ececef;
+  --accent: #a54300;
+  --control: #7d7d82;
+  --radius: 0;
+  --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font);
+  letter-spacing: 0;
+}
+[data-theme="dark"] header {
+  --paper: #0d0d0f;
+  --ink: #ebebeb;
+  --subtle: #85858a;
+  --line: #2a2a2e;
+  --soft: #141416;
+  --accent: #d95a00;
+  --control: #67676c;
+}
+/* The icon is for the browser tab. The name stands alone in the header. */
+.brand img { display: none; }
+.brand { font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+.version { font-weight: 500; border-radius: 2px; }
+.tabs { font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--subtle); }
+.tabs .selected { color: var(--ink); }
+.find { border-color: var(--control); border-radius: 0; font-size: 13px; font-weight: 500; }
+.find kbd { border-radius: 0; }
+@media (max-width: 1250px) {
+  .tabs { letter-spacing: 0; }
+}
+@media (max-width: 760px) {
+  .brand { font-size: 20px; }
+}
