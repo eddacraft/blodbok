@@ -68,7 +68,17 @@ fn collect(root: str, folder: str, mut files: Vec<str>) needs { std.sys.Fs } fai
 
 fn markdown_text(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let text = std.sys.Fs.read_text(path)?.replace("\r\n","\n")
-    if text.starts_with("﻿") { return text[3..].clone() }
+    if text.starts_with("﻿") { text = text[3..].clone() }
+    // TOML visibility flags have no meaning to the blodbok reader. Reject
+    // them before either importing the source or indexing its contents.
+    for line in text.lines() {
+        let first = line.trim()
+        if first.is_empty() { continue }
+        if first == "+++" {
+            fail std.sys.io(.Denied,"$path: unsupported TOML frontmatter (+++). Export a public Markdown article before importing")
+        }
+        break
+    }
     text.clone()
 }
 

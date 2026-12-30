@@ -14,11 +14,49 @@ function run(cwd, ok, ...args) {
   const r = spawnSync(exe,args,{cwd,encoding:'utf8',timeout:15000})
   if (r.error) throw r.error
   assert.equal(r.status,ok ? 0 : 1,args.join(' ')+' '+r.stderr)
-  return r.stdout
+  return ok ? r.stdout : r.stderr
 }
 try {
   const tested = (ok,...args) => run(project,ok,...args)
   assert.match(run(tmp,true,'--version'),/^blodbok [\d.]+-blood\.dev\n$/)
+  // Exercise the shared edda-web authoring subset independently of the demo.
+  run(tmp,true,'init','portable')
+  const portable = join(tmp,'portable')
+  const docs = join(portable,'docs')
+  const dist = join(portable,'dist')
+  writeFileSync(join(docs,'index.md'),'# Handbook\n\n[Read the guide](guide.md#first-steps)\n')
+  writeFileSync(join(docs,'guide.md'),'# Guide\n\n## first steps\n\n[Home](index.md)\n\n```toml\n+++\n```\n')
+  writeFileSync(join(docs,'draft.md'),'---\ndraft: true\n---\n# Unpublished\n')
+  writeFileSync(join(portable,'routes.txt'),'/\n/guide/#first-steps\n')
+  run(portable,true,'check','--routes','routes.txt')
+  run(portable,true,'build')
+  const index = readFileSync(join(dist,'index.html'),'utf8')
+  assert.match(index,/href="\.\/guide\/#first-steps"/)
+  assert.match(readFileSync(join(dist,'guide/index.html'),'utf8'),/href="\.\.\/">Home<\/a>/)
+  const search = readFileSync(join(dist,'assets/search.json'),'utf8')
+  assert.match(search,/first-steps/)
+  assert.doesNotMatch(search,/Unpublished/)
+  assert(!existsSync(join(dist,'draft')))
+
+  run(portable,true,'migrate','docs','migrated')
+  run(portable,true,'check','migrated','--routes','routes.txt')
+  run(portable,true,'build','migrated')
+  assert(!existsSync(join(portable,'migrated/dist/draft')))
+
+  // Never publish foreign metadata as article text, even during migration.
+  for (const input of ['+++\ndraft = true\n+++\n# Unpublished\n',
+                       '\uFEFF+++\r\ntitle = "Example"\r\n+++\r\n# Example\r\n',
+                       '\n+++  \ndraft = true\n']) {
+    writeFileSync(join(docs,'draft.md'),input)
+    for (const args of [['check'],['build'],['migrate','docs','imported']]) {
+      assert.match(run(portable,false,...args),/draft\.md: unsupported TOML frontmatter/)
+    }
+    assert(!existsSync(join(portable,'imported')))
+    assert(!existsSync(join(dist,'draft')))
+    assert.equal(readFileSync(join(dist,'index.html'),'utf8'),index)
+    assert.equal(readFileSync(join(dist,'assets/search.json'),'utf8'),search)
+  }
+
   run(tmp,false,'demo','project','ignored')
   assert(!existsSync(project))
   run(tmp,true,'demo','project')

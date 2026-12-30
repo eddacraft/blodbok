@@ -4,6 +4,8 @@
 | --- | --- | --- | --- |
 | NATIVE | eddacraft | high | In Progress |
 
+**Last reviewed:** 2026-12-30
+
 ## Purpose
 
 Make Blood the primary generator. Preserve the Rust preview and its test suites until each dependent workflow has a verified replacement.
@@ -60,3 +62,12 @@ For performance comparisons, run both implementations on one runner against iden
 - **Expected Outcome:** A documented procedure updates the pinned version and every archive digest in `scripts/build.mjs`. A replacement for the predecessor's four-hourly release check is either approved with its cost or rejected.
 - **Validation:** Run `make test` and the native matrix with the new compiler, then run the Benchmark workflow before and after the change.
 - **Dependencies:** NATIVE-001
+
+### NATIVE-006: Share public Markdown articles with edda-web
+
+- **Status:** In Progress
+- **Intent:** Let authors reuse public article bodies without treating unsupported visibility metadata as prose.
+- **Expected Outcome:** The [portable article example](../../docs/portable-markdown.md) builds with valid sibling links and fragments. The Blood CLI rejects leading TOML frontmatter during check, build and migration. A rejection preserves the previous site and creates no import.
+- **Files:** blood/main.blood, scripts/test-blood.mjs, README.md, docs/portable-markdown.md, CHANGELOG.md
+- **Validation:** `make test` covers public links, native draft exclusion, TOML diagnostics, a preserved search index and migration refusal.
+- **Local evidence:** Blood 0.0.26 with Clang 22 on Linux x86-64 passed the smoke checks and all 39 CLI and publishing tests. The same TOML draft initially passed validation as a searchable third page.
