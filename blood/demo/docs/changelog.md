@@ -14,7 +14,7 @@ blodbok now uses Blood for the public Markdown generator. The following entries 
 
 ## 0.2.0-preview.3
 
-This preview publishes the generator source for external use. Blood remains the primary implementation. The Rust executable remains the compatibility build for live reload and governed collections.
+This preview moves the generator source to its own repository. Blood remains the primary implementation. The Rust executable remains the compatibility build for live reload and governed collections.
 
 ## 0.2.0-preview.2
 

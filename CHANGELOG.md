@@ -1,16 +1,16 @@
 # Changelog
 
-## 0.2.0-preview.3
-
-This source snapshot is the first public tree for blodbok. Blood is the primary implementation. The Rust executable remains the compatibility preview.
-
-- Publish the generator, illustrated manuals, product documentation and synthetic test fixtures.
-- Keep governed publishing, agent exports, freshness checks, versioned documentation and live reload on the Rust executable.
-- Record preview limits plainly: trusted public inputs, no MDX, and no authorised Blood release.
-
 ## Unreleased — Blood development build
 
 - Use `make` to build blodbok in Blood and `make test` to run the CLI and publishing contracts. The Rust preview remains available for live reload and governed collections. Its release checks and approvals cover Rust only.
+
+## 0.2.0-preview.3 — candidate
+
+This is the first source snapshot in the blodbok repository. Blood is the primary implementation. The Rust executable remains the compatibility preview.
+
+- Include the generator, illustrated manuals, product documentation and synthetic test fixtures.
+- Keep governed publishing, agent exports, freshness checks, versioned documentation and live reload on the Rust executable.
+- Record preview limits plainly: trusted public inputs, no MDX, and no authorised Blood release.
 
 ## 0.2.0-preview.2 — candidate
 

@@ -9,7 +9,7 @@ Source: [github.com/eddacraft/blodbok](https://github.com/eddacraft/blodbok).
 ## Preview limits
 
 - Blood covers `init`, `demo`, `check`, `build` and `migrate`. Live reload and governed collections stay on the Rust executable.
-- The renderer contains faults. It does not sandbox hostile documents.
+- Use trusted input only. The renderer does not sandbox hostile documents. Blood renders Mermaid in process without a time limit, so a bad diagram can crash or stall the build.
 - MDX, JSX and framework plugins are unsupported.
 - No Blood release or public deployment is authorised by this source tree.
 - `plans/verification/` holds synthetic fixtures used by the tests. It is not product documentation.

@@ -19,13 +19,15 @@ Use `make package` for local checks. The Linux development archive stays outside
    node scripts/package.mjs
    ```
 
-   To rehearse before a tag, match `RUN` to the successful Native checks **push** on `main` for the full `SHA`. Inspect the required job results and the three packaging logs. Check that each packaging step prints Node.js 24 or newer before the archive digest. The upload action has its own JavaScript runtime. Expect the draft job to be skipped. Download into a new directory and compare the archive digests with the job logs.
+   To rehearse before a tag, match `RUN` to the successful Native checks **push** on `main` for the full `SHA`. Inspect the required job results and the three packaging logs. Check that each packaging step prints Node.js 24 or newer before the archive digest. The upload action has its own JavaScript runtime. Expect the draft job to be skipped. Download into a new directory and use Python 3.11+ to inspect the archives without extracting. Compare the resulting digests with the job logs. The archive check compares the packaged documents against Git and relies on the native jobs for executable behaviour.
 
    ```sh
    set -eu
    work=$(mktemp -d)
-   gh run download "$RUN" --dir "$work/downloads"
-   find "$work/downloads" -name '*.tar.gz' -print
+   gh run download "$RUN" --pattern 'blodbok-*' --dir "$work/downloads"
+   python3 scripts/check-archives.py "$work/downloads" "$SHA" > "$work/SHA256SUMS"
+   cp "$work"/downloads/*/*.tar.gz "$work/"
+   (cd "$work" && sha256sum --check SHA256SUMS)
    ```
 
 3. **Prepare the draft.** With explicit tag authority, verify the remote tag is absent and push only `v<version>` at the accepted commit. Match the executable's version exactly. Confirm the remote tag resolves to that commit. Only a matching tag push through the existing workflow produces a usable draft. Check all native jobs again and confirm the draft job succeeded. On failure inspect the failed job and existing draft before retrying. Never move a released tag.
