@@ -1,6 +1,8 @@
 name = "blodbok"
 version = "v0.2.0-preview.3"
 theme = "light"
+logo = "brand/icon.svg"
+styles = ["brand/header.css"]
 groups = ["Getting started", "Writing docs", "Customisation", "Reference"]
 tabs = [
   {label = "Documentation", page = "index.md"},

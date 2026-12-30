@@ -1,4 +1,9 @@
-# blodbok
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/blodbok-wordmark-white.svg">
+    <img src="docs/brand/blodbok-wordmark-void.svg" width="376" height="64" alt="blodbok">
+  </picture>
+</h1>
 
 blodbok turns Markdown into a searchable static site. **Blood is the primary implementation.** One executable reads the project, renders Markdown and Mermaid, checks links and writes a site with local search. Site generation works offline.
 

@@ -7,7 +7,9 @@ const read = path => readFileSync(resolve(dist,path),'utf8');
 const data = (path,mime) => 'data:'+mime+';base64,'+readFileSync(resolve(dist,path)).toString('base64');
 let css=read('assets/blodbok.css');
 css=css.replace('inter.woff2',data('assets/inter.woff2','font/woff2'));
-const mark=data('assets/mark.svg','image/svg+xml');
+css+='\n'+read('assets/media/brand/header.css')
+  .replace('JetBrainsMono-Medium.woff2',data('assets/media/brand/JetBrainsMono-Medium.woff2','font/woff2'));
+const mark=data('assets/media/brand/icon.svg','image/svg+xml');
 const picture=data('assets/media/img/passage.webp','image/webp');
 const scripts=read('assets/blodbok.js')
   .replace("fetch(base+'assets/search.json')","Promise.resolve({ok:true,json:()=>catalogue})")
@@ -24,7 +26,7 @@ for(const path of readdirSync(dist,{recursive:true}).map(s=>s.replaceAll('\\','/
   const route=path.slice(0,-10);
   const html=read(path);
   const body=html.split('<body id="bb-top">')[1].split('</body>')[0]
-    .replace(/src="(?:\.\.?\/)+assets\/mark.svg"/g,'src="'+mark+'"')
+    .replace(/src="(?:\.\.?\/)+assets\/media\/brand\/icon.svg"/g,'src="'+mark+'"')
     .replace(/src="(?:\.\.?\/)+assets\/media\/img\/passage.webp"/g,'data-picture="true"')
     .replace(/src="(?:\.\.?\/)+(assets\/diagram-\d+.svg)"/g,(_,p)=>'src="'+data(p,'image/svg+xml')+'"')
     .replace(/href="([^"]*)"/g,(m,href)=>{
@@ -35,7 +37,7 @@ for(const path of readdirSync(dist,{recursive:true}).map(s=>s.replaceAll('\\','/
   pages[route]={body,title:html.match(/<title>(.*?)<\/title>/)[1]};
 }
 function json(obj){return JSON.stringify(obj).replaceAll('<','\\u003c')}
-const license=read('assets/Inter-OFL.txt');
+const license=read('assets/Inter-OFL.txt')+'\n\n'+read('assets/media/brand/OFL-JetBrainsMono.txt');
 const start='';
 if(!pages[start])throw Error('Unexpected page set');
 const result=`<!doctype html><html lang="en" data-theme="light" data-base="./"><head>

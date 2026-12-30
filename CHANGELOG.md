@@ -12,6 +12,7 @@ These settings work in both the Blood and Rust builds.
 - Add social preview tags to listed pages when `url` is set, and feed links when `blog` is set.
 
 - Use `make` to build blodbok in Blood and `make test` to run the CLI and publishing contracts. The Rust preview remains available for live reload and governed collections. Its release checks and approvals cover Rust only.
+- Give the illustrated manual an eddacraft header through its own `logo` and `styles` settings. The default theme for other sites is unchanged.
 
 ## 0.2.0-preview.3 — candidate
 
