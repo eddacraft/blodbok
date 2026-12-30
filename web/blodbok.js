@@ -171,7 +171,7 @@
     for (const [i,{row:[url,title,section,body,group],text}] of hits.slice(0,14).entries()) {
       const a = document.createElement('a'), detail = document.createElement('small');
       a.id = 'hit-'+i;
-      a.href = base+url;
+      a.href = url[0]==='/' ? url : base+url;
       a.textContent = section ? title+' › '+section : title;
       const hit = words.map(w => text.indexOf(w)).find(n => n>=0) || 0;
       detail.textContent = !needle ? group : (hit>36?'…':'')+body.slice(Math.max(hit-36,0),hit+125);

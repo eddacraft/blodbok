@@ -82,7 +82,7 @@ def public(case):
         expected += struct.pack(">HI", len(name), len(content)) + name.encode() + content
     assert hashlib.sha256(expected).hexdigest() == PAYLOAD
     assert reader.read_bytes().count(expected) == 1
-    assert reader.stat().st_size - 214312 <= 10 * 1024 * 1024
+    assert reader.stat().st_size - 214333 <= 10 * 1024 * 1024
     text = subprocess.check_output([reader, "licences"], timeout=5)
     for path in ["LICENSE", "THIRD-PARTY-NOTICES.txt", "ACKNOWLEDGEMENTS.md", "web/Inter-OFL.txt"]:
         assert (ROOT / path).read_bytes() in text

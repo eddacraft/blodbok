@@ -71,7 +71,8 @@ fn publish(root: str, cfg: toml.Value, files: Vec<str>, pages: Vec<Page>, blog: 
         emit(path,std.sys.Fs.read("$root/docs/$file")?.view_of())?
     }
     let base = if mount(cfg).is_empty() { "/" } else { html.escape_attr(mount(cfg)) }
-    if mount(cfg).is_empty() { home = "./$home" } else { home = "$base$home" }
+    home = link(cfg,if mount(cfg).is_empty() { "./" } else { base.clone() },home)
+    let top = link(cfg,base,"")
     let name = html.escape_text(cfg.get_str("name") ?? "Documentation")
     let lang = html.escape_attr(cfg.get_str("lang") ?? "en")
     let theme = html.escape_attr(cfg.get_str("theme") ?? "light")
@@ -79,16 +80,16 @@ fn publish(root: str, cfg: toml.Value, files: Vec<str>, pages: Vec<Page>, blog: 
     if cfg.get_array("styles") is .Some(items) {
         for item in items { if item is .Str(v) { styles.push("<link rel=\"stylesheet\" href=\"${base}assets/media/${html.escape_attr(v)}\">") } }
     }
-    emit("$dir/404.html","<!doctype html><html lang=\"$lang\" data-theme=\"$theme\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Page not found · $name</title><script src=\"${base}assets/mode.js\"></script><link rel=\"stylesheet\" href=\"${base}assets/blodbok.css\">$styles</head><body><main class=\"wrap\"><h1>Page not found</h1><a href=\"$base\">Return to $name</a></main></body></html>")?
+    emit("$dir/404.html","<!doctype html><html lang=\"$lang\" data-theme=\"$theme\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Page not found · $name</title><script src=\"${base}assets/mode.js\"></script><link rel=\"stylesheet\" href=\"${base}assets/blodbok.css\">$styles</head><body><main class=\"wrap\"><h1>Page not found</h1><a href=\"$top\">Return to $name</a></main></body></html>")?
     if !url.is_empty() { emit("$dir/sitemap.xml","$xml</urlset>\n")? }
-    for link in extra {
-        let dest = "$dir/${link.path}"
-        let title = html.escape_text(link.title)
-        let head = if mount(cfg).is_empty() { prefix(link.path) } else { base.clone() }
-        let href = "$head${link.target}"
+    for entry in extra {
+        let dest = "$dir/${entry.path}"
+        let title = html.escape_text(entry.title)
+        let head = if mount(cfg).is_empty() { prefix(entry.path) } else { base.clone() }
+        let href = link(cfg,head,entry.target)
         std.sys.Fs.make_dir_all(dest)?
         emit("${dest}index.html","<!doctype html><html lang=\"$lang\"><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><meta http-equiv=\"refresh\" content=\"0;url=$href\"><title>$title</title><a href=\"$href\">$title</a></html>")?
-        if link.path.is_empty() { has_index = true }
+        if entry.path.is_empty() { has_index = true }
     }
     if !has_index && !home.is_empty() { emit("$dir/index.html","<meta http-equiv=\"refresh\" content=\"0;url=$home\"><a href=\"$home\">$name</a>")? }
     emit("$dir/.blodbok-output",stamp)?

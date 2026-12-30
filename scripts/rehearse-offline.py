@@ -104,7 +104,7 @@ def measure(directory):
     reader = build(directory)
     digest = hashlib.sha256(reader.read_bytes()).hexdigest()
     size = reader.stat().st_size
-    overhead = size - 214312
+    overhead = size - 214333
     assert 0 < overhead <= 10 * 1024 * 1024
     times = []
     with Guard(reader) as guard:

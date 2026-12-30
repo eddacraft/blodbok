@@ -275,7 +275,7 @@ pub(crate) fn resolve(
     if url == p.url && !tail.is_empty() {
         Ok(tail.into())
     } else {
-        Ok(format!("{root}{url}{tail}"))
+        Ok(crate::site::page_link(root, &url, src.direct) + tail)
     }
 }
 

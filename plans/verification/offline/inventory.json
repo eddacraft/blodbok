@@ -48,9 +48,9 @@
       "sha256": "f2637d78bffd76abe5632264b8cbff12f112f29a256867bf2f5e1eb41f174263"
     },
     "site/assets/blodbok.js": {
-      "bytes": 9490,
+      "bytes": 9511,
       "licence": "Apache-2.0",
-      "sha256": "7b03e1816915bbc4e1e707f61174cb3c1f48c8ac55dfd64cb6e4aca9f9c956a0"
+      "sha256": "01ea6a99cb6def8d847ceb2bdb56ce0e0cb3a7474c833f596654fb12434f0892"
     },
     "site/assets/diagram-0.svg": {
       "bytes": 1588,
@@ -115,8 +115,8 @@
   },
   "format": "BLODBOK",
   "manifestSha256": "eef9eb1041950c08b7e81e50524437bd8712aaf1dfe0d9a9b4a6cd81432cfdd5",
-  "payloadBytes": 214875,
-  "payloadSha256": "8c7be065b89b34cb4dcb0636e4a62bd2286341e18ee58f97fac4f3fb5ba6cb2d",
+  "payloadBytes": 214896,
+  "payloadSha256": "8f36a41c0dd6b9beeef5c147fe5664f5892c679fe6217188e22a05a1669e48f8",
   "policySha256": "b7a71079245cc639c83a59dc1e13209f84db71eb386de34d48632810a661ee48",
   "records": [
     "first",
@@ -164,5 +164,5 @@
       "sha256": "4725d68c926bf87c6133b18b00b238ea2c980f1bc7c361cad2a2c6e10b8c161d"
     }
   },
-  "uncompressedBytes": 214312
+  "uncompressedBytes": 214333
 }

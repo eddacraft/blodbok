@@ -23,7 +23,7 @@ Keep project settings in a UTF-8 file named `blodbok.toml` beside the `docs/` di
 | `flat_groups` | Top-level groups shown without a heading |
 | `footer_text` | Optional footer text |
 | `footer_links` | Footer entries with label and page, or label and url |
-| `trailing_slash` | Set to false to drop the final slash from public addresses |
+| `trailing_slash` | Set to false to drop the final slash from public addresses and page links. Needs a url or mount |
 
 The reader’s saved colour preference overrides the configured default.
 

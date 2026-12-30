@@ -12,7 +12,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-INVENTORY = "5ec96218a0373db5cd320ac8936a3935d9126225d712a516137c157172d4ed9d"
+INVENTORY = "c7dcf2e490e5f12eb35c79fbe17b02559ceaa61d2748b2d69b2d96c38de0d54f"
 READER = "reader.exe" if os.name == "nt" else "reader"
 
 

@@ -15,11 +15,11 @@ In **Native checks**, choose **Run workflow** on the reviewed branch. Fill in bo
 | Field | Required value |
 | --- | --- |
 | `offline_revision` | Full reviewed commit at the branch tip |
-| `offline_inventory` | `5ec96218a0373db5cd320ac8936a3935d9126225d712a516137c157172d4ed9d` |
+| `offline_inventory` | `c7dcf2e490e5f12eb35c79fbe17b02559ceaa61d2748b2d69b2d96c38de0d54f` |
 
 The job checks the checkout, builds and verifies the regular generator archive, then runs `scripts/rehearse-offline.py` with isolated Python. It creates a disposable operator directory and materialises only the approved fixture. The reader runs alone after the project and staging files are gone. Only the regular generator archive and checksum enter the existing upload step. Pushes, pull requests and dispatches with both fields blank skip this observation.
 
-Linux x86-64, macOS arm64 and Windows x86-64 must each show the two expected results within two seconds on **every** fresh launch, at most 10 MiB over the 214,312 file bytes and zero external requests. The observation requires working negative controls, five native timings, local fonts and images, both deep links and a closed listener. A missing observation fails the rehearsal. Windows uses a temporary outbound block and audit settings only on a disposable hosted runner.
+Linux x86-64, macOS arm64 and Windows x86-64 must each show the two expected results within two seconds on **every** fresh launch, at most 10 MiB over the 214,333 file bytes and zero external requests. The observation requires working negative controls, five native timings, local fonts and images, both deep links and a closed listener. A missing observation fails the rehearsal. Windows uses a temporary outbound block and audit settings only on a disposable hosted runner.
 
 ## Inspect one private build
 
@@ -30,8 +30,8 @@ Use a trusted checkout with Rust 1.100.0 and Python 3. The [fixture helper](../t
   "approved": true,
   "cannotRecall": true,
   "destination": "private-rehearsal",
-  "inventorySha256": "5ec96218a0373db5cd320ac8936a3935d9126225d712a516137c157172d4ed9d",
-  "payloadSha256": "8c7be065b89b34cb4dcb0636e4a62bd2286341e18ee58f97fac4f3fb5ba6cb2d",
+  "inventorySha256": "c7dcf2e490e5f12eb35c79fbe17b02559ceaa61d2748b2d69b2d96c38de0d54f",
+  "payloadSha256": "8f36a41c0dd6b9beeef5c147fe5664f5892c679fe6217188e22a05a1669e48f8",
   "scope": {
     "audience": "public",
     "collection": "east",

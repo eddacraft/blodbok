@@ -84,7 +84,7 @@ pub fn redirects(
         };
         sources.aliases.insert(path.to_string(), p.path.clone());
         site.published.insert(format!("/{key}"));
-        pending.push((key, esc(&format!("{base}{}", p.url)), i));
+        pending.push((key, esc(&cfg.link(&base, &p.url)), i));
     }
     Ok(pending)
 }
