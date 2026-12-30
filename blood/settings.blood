@@ -10,7 +10,19 @@ fn mount(cfg: toml.Value) -> str {
             return if path.ends_with("/") { path.clone() } else { "$path/" }
         }
     }
-    cfg.get_str("mount") ?? ""
+    let base = cfg.get_str("mount") ?? ""
+    // Links without a slash need an absolute base, even at the origin root.
+    if base.is_empty() && !url.is_empty() && direct(cfg) { "/" } else { base }
+}
+
+fn direct(cfg: toml.Value) -> bool { !(cfg.get_bool("trailing_slash") ?? true) }
+
+// Link to a page from any other page of the site. The slash of the origin
+// root always stays.
+fn link(cfg: toml.Value, base: str, path: str) -> str {
+    let full = "$base$path"
+    if !direct(cfg) || full.len() < 2 || !full.ends_with("/") { return full }
+    full[0..full.len()-1].clone()
 }
 
 fn public_url(cfg: toml.Value) -> str {
@@ -71,6 +83,7 @@ fn validate(cfg: toml.Value) fails { std.sys.IoError } {
         if url.len() <= offset || url.byte(offset)=='/' { fail std.sys.io(.Denied,"url") }
     }
     if !base.is_empty() && (!base.ends_with("/") || base != mount(cfg)) { fail std.sys.io(.Denied,"mount") }
+    if direct(cfg) && mount(cfg).is_empty() { fail std.sys.io(.Denied,"trailing_slash = false requires a url or a mount") }
     let paths: Vec<str> = [mount(cfg),logout]
     for path in paths {
         if !path.is_empty() && (!path.starts_with("/") || path.contains("//") || path.contains("/.") || path.contains("\\") || path.contains("?") || path.contains("#")) { fail std.sys.io(.Denied,path) }

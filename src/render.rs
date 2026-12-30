@@ -138,8 +138,8 @@ fn sidebar(pages: &[&Page], index: usize, base: &str, cfg: &Config) -> String {
             };
             write!(
                 html,
-                r#"<a href="{base}{}"{current}>{}<span>{}</span></a>"#,
-                page.url,
+                r#"<a href="{}"{current}>{}<span>{}</span></a>"#,
+                cfg.link(base, &page.url),
                 icon(&page.icon),
                 esc(label)
             )
@@ -190,7 +190,7 @@ fn metadata(site: &mut Site, cfg: &Config, pages: &[Page]) {
     let lang = &cfg.lang;
     let mode = &cfg.theme;
     let home = if link_home(pages) {
-        format!(r#"<a href="{base}">Return to {name}</a>"#)
+        format!(r#"<a href="{}">Return to {name}</a>"#, cfg.link(base, ""))
     } else {
         String::new()
     };
@@ -242,11 +242,17 @@ pub fn output(site: &mut Site, cfg: &Config, pages: &[Page], live: Option<u64>) 
     let mut sections = vec![Vec::new(); cfg.tabs.len().max(1)];
     for p in pages {
         sections[cfg.section(&p.path).unwrap_or(0)].push(p);
+        // Search adds the base to relative entries. Direct links start with /.
+        let target = if cfg.direct() {
+            cfg.link(&p.base, &p.url)
+        } else {
+            p.url.clone()
+        };
         for s in p.sections.iter().filter(|_| p.allows(Surface::Search)) {
             let url = if s.id.is_empty() {
-                p.url.clone()
+                target.clone()
             } else {
-                format!("{}#{}", p.url, s.id)
+                format!("{target}#{}", s.id)
             };
             index.push((
                 url,
@@ -325,7 +331,7 @@ fn footer(cfg: &Config, base: &str) -> String {
             let href = if link.page.is_empty() {
                 esc(&link.url)
             } else {
-                format!("{base}{}", esc(&route(&link.page)))
+                esc(&cfg.link(base, &route(&link.page)))
             };
             write!(out, r#"<a href="{href}">{}</a>"#, esc(&link.label)).unwrap();
         }
@@ -359,7 +365,10 @@ fn document(
     let styles = theme_styles(&cfg.styles, base) + &theme_styles(&p.styles, base);
     let mark = format!(r#"<img src="{base}assets/{logo}" width="36" height="32" alt="">{name}"#);
     let brand = if link_home(pages) {
-        format!(r#"<a class="brand" href="{base}">{mark}</a>{version}"#)
+        format!(
+            r#"<a class="brand" href="{}">{mark}</a>{version}"#,
+            cfg.link(base, "")
+        )
     } else {
         format!(r#"<span class="brand">{mark}</span>{version}"#)
     };
@@ -376,8 +385,8 @@ fn document(
         };
         write!(
             tabs,
-            r#"<a{sel} href="{base}{}">{}</a>"#,
-            route(&t.page),
+            r#"<a{sel} href="{}">{}</a>"#,
+            cfg.link(base, &route(&t.page)),
             esc(&t.label)
         )
         .unwrap()
@@ -422,8 +431,8 @@ fn document(
         if let Some(pg) = n.and_then(|v| pages.get(v)) {
             write!(
                 pager,
-                r#"<a rel="{rel}" href="{base}{}">{}<span><small>{label}</small>{}</span></a>"#,
-                pg.url,
+                r#"<a rel="{rel}" href="{}">{}<span><small>{label}</small>{}</span></a>"#,
+                cfg.link(base, &pg.url),
                 icon(arrow),
                 esc(&pg.label)
             )

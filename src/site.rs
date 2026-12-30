@@ -70,6 +70,17 @@ impl Config {
         full
     }
 
+    // Relative links need the slash, so only a mounted site can drop it. The
+    // local preview has no mount and keeps it.
+    pub fn direct(&self) -> bool {
+        self.trailing_slash == Some(false) && !self.mount.is_empty()
+    }
+
+    // Link to a page from any other page of the site.
+    pub fn link(&self, base: &str, path: &str) -> String {
+        page_link(base, path, self.direct())
+    }
+
     // The most specific folder wins. An empty scope collects remaining pages.
     pub fn section(&self, path: &str) -> Option<usize> {
         self.tabs
@@ -190,8 +201,18 @@ pub fn prefix(url: &str) -> String {
     }
 }
 
+// The slash of the origin root always stays.
+pub fn page_link(base: &str, path: &str, direct: bool) -> String {
+    let full = format!("{base}{path}");
+    match full.strip_suffix('/') {
+        Some(short) if direct && !short.is_empty() => short.into(),
+        _ => full,
+    }
+}
+
 #[derive(Default)]
 pub struct Sources {
+    pub direct: bool,
     pub aliases: BTreeMap<String, String>,
     pub pages: BTreeSet<String>,
     pub media: BTreeSet<String>,
@@ -345,6 +366,9 @@ pub(crate) fn validate(mut cfg: Config) -> Result<Config> {
         }
     }
     public_base(&mut cfg)?;
+    if cfg.trailing_slash == Some(false) && cfg.mount.is_empty() {
+        return Err("trailing_slash = false requires a url or a mount".into());
+    }
     Ok(cfg)
 }
 
@@ -384,7 +408,10 @@ pub fn compile(dir: &Path, live: Option<u64>) -> Result<Site> {
         cfg.logout.clear();
     }
     let root = dir.join("docs");
-    let mut sources = Sources::default();
+    let mut sources = Sources {
+        direct: cfg.direct(),
+        ..Sources::default()
+    };
     let mut site = Site::default();
     let mut routes = BTreeSet::new();
     let mut pages = Vec::new();
@@ -570,19 +597,16 @@ pub(crate) fn finish(
     site.diagrams = sources.diagrams.len();
     if landing {
         site.published.insert("/".into());
-        let url = format!(
-            "{}{}",
-            if cfg.mount.is_empty() {
-                "./"
-            } else {
-                &cfg.mount
-            },
-            esc(&pages
-                .iter()
-                .find(|p| !p.unlisted)
-                .ok_or("no listed landing page")?
-                .url)
-        );
+        let base = if cfg.mount.is_empty() {
+            "./"
+        } else {
+            &cfg.mount
+        };
+        let home = pages
+            .iter()
+            .find(|p| !p.unlisted)
+            .ok_or("no listed landing page")?;
+        let url = esc(&cfg.link(base, &home.url));
         site.files.insert("index.html".into(),format!(r#"<!doctype html><html lang="{}"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={url}"><title>{}</title><a href="{url}">Open documentation</a></html>"#,cfg.lang,esc(&cfg.name)).into_bytes());
     }
     for p in pages.iter().filter(|p| !p.unlisted) {

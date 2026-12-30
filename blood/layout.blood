@@ -38,8 +38,8 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         id = raw[8..raw.find("\">") ?? 8].clone()
         start = (raw.find("</h1>") ?? 0) + 5
     }
-    let linked = local_links(raw[start..].clone(),p,"href",pages,files,aliases)?
-    let body = boxes(local_links(linked,p,"src",pages,files,aliases)?,p.base,p.source,mut diagrams)?
+    let linked = local_links(cfg,raw[start..].clone(),p,"href",pages,files,aliases)?
+    let body = boxes(local_links(cfg,linked,p,"src",pages,files,aliases)?,p.base,p.source,mut diagrams)?
     let fields = Vec.new<Vec<str>>()
     fields.push([html.escape_attr(cfg.get_str("lang") ?? "en"),html.escape_attr(cfg.get_str("theme") ?? "light"),p.base.clone(),"",
         html.escape_text(p.title),html.escape_text(cfg.get_str("name") ?? "Docs"),html.escape_attr(p.description),
@@ -48,6 +48,7 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         "${p.hidden}","true","",body])
     fields.push([icon("menu"),icon("search"),icon("sun"),icon("moon"),icon("list"),icon("link"),icon("close"),
         icon("print"),icon("code"),icon("copy"),icon("external"),icon("down")])
+    fields.push(["home",link(cfg,p.base,"")])
     fields.push(["source",html.escape_text(p.source)])
     if !p.hidden {
         if !public_url(cfg).is_empty() { fields.push(["public",html.escape_attr(address(cfg,p.url)),html.escape_attr(cfg.get_str("name") ?? "Docs"),html.escape_attr(p.title),html.escape_attr(cfg.get_str("blog") ?? "")]) }
@@ -62,20 +63,20 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         for q in pages { if q.path == dest && !q.hidden { valid = true } }
         if !valid { fail std.sys.io(.Denied,"missing or unlisted tab $dest") }
         let active = n == selected
-        fields.push(["tab","$active",route(dest),html.escape_text(tabs[n].get_str("label") ?? "")])
+        fields.push(["tab","$active",link(cfg,p.base,route(dest)),html.escape_text(tabs[n].get_str("label") ?? "")])
     }
     let words = cfg.get_str("footer_text") ?? ""
     if !words.is_empty() { fields.push(["footer_text",html.escape_text(words)]) }
     let links = cfg.get_array("footer_links") ?? Vec.new<toml.Value>()
-    for link in links {
-        let label = html.escape_text(link.get_str("label") ?? "")
-        let url = link.get_str("url") ?? ""
+    for entry in links {
+        let label = html.escape_text(entry.get_str("label") ?? "")
+        let url = entry.get_str("url") ?? ""
         if !url.is_empty() { fields.push(["footer_link",html.escape_attr(url),label]); continue }
-        let dest = link.get_str("page") ?? ""
+        let dest = entry.get_str("page") ?? ""
         let valid = false
         for q in pages { if q.path == dest && !q.hidden { valid = true } }
         if !valid { fail std.sys.io(.Denied,"missing or unlisted footer page $dest") }
-        fields.push(["footer_link","${p.base}${html.escape_attr(route(dest))}",label])
+        fields.push(["footer_link",html.escape_attr(link(cfg,p.base,route(dest))),label])
     }
     let prev = pages.len()
     let next = pages.len()
@@ -85,7 +86,7 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         if i < index { prev = i }
         if i > index && next == pages.len() { next = i }
         let active = i == index
-        let nav: Vec<str> = ["nav",q.url.clone(),"$active",icon(q.glyph),html.escape_text(q.label)]
+        let nav: Vec<str> = ["nav",link(cfg,p.base,q.url),"$active",icon(q.glyph),html.escape_text(q.label)]
         let at = 0u64
         while at <= q.group.len() {
             let stop = q.group.find_from(" / ",at) ?? q.group.len()
@@ -97,9 +98,9 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         fields.push(nav)
     }
     if !p.hidden {
-        if prev < pages.len() { fields.push(["pager","prev",pages[prev].url.clone(),icon("left"),"Previous",html.escape_text(pages[prev].label)]) }
-        if next < pages.len() { fields.push(["pager","next",pages[next].url.clone(),icon("right"),"Next",html.escape_text(pages[next].label)]) }
+        if prev < pages.len() { fields.push(["pager","prev",link(cfg,p.base,pages[prev].url),icon("left"),"Previous",html.escape_text(pages[prev].label)]) }
+        if next < pages.len() { fields.push(["pager","next",link(cfg,p.base,pages[next].url),icon("right"),"Next",html.escape_text(pages[next].label)]) }
     }
-    sections(p,mut fields,mut rows)
+    sections(cfg,p,mut fields,mut rows)
     document(fields)
 }

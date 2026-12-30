@@ -74,7 +74,7 @@ tabs = [
 ]
 ```
 
-Listed pages also carry social preview tags (`og:` and `twitter:card`) when `url` is set, and links to both feeds when `blog` is set. There is no preview image. Set `trailing_slash = false` when the host serves pages without a final slash. It applies to canonical links, social tags, feeds and the sitemap. Links between pages keep the slash.
+Listed pages also carry social preview tags (`og:` and `twitter:card`) when `url` is set, and links to both feeds when `blog` is set. There is no preview image. Set `trailing_slash = false` when the host serves pages without a final slash. It applies to canonical links, social tags, feeds, the sitemap and every link between pages, including search results and redirects. It needs a `url` or a `mount`, because relative links depend on the slash. Local `serve` keeps the slash.
 
 The optional `url` is the full public base URL. It sets the mount from the path or uses the configured `mount` when given an origin. Paths must agree if both are present. Only listed pages receive canonical links and sitemap entries. Omit `url` for private builds or standalone previews. All builds include a themed `404.html` that uses the configured mount, defaulting to the origin root. Configure the host to return it with HTTP 404. Local `serve` suppresses public metadata. The language defaults to `en`. It identifies the document language and does not translate interface labels.
 

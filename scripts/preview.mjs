@@ -11,7 +11,7 @@ const mark=data('assets/mark.svg','image/svg+xml');
 const picture=data('assets/media/img/passage.webp','image/webp');
 const scripts=read('assets/blodbok.js')
   .replace("fetch(base+'assets/search.json')","Promise.resolve({ok:true,json:()=>catalogue})")
-  .replace('a.href = base+url;', "a.href = '#/'+url;")
+  .replace("a.href = url[0]==='/' ? url : base+url;", "a.href = '#/'+url;")
   .replace("a.href = '#' + h.id;", "a.href = '#/'+route+'#'+h.id;")
   .replace('a.hash.slice(1)',"a.hash.split('#').at(-1)")
   .replace("addEventListener('scroll',follow,{passive:true});","window.onscroll=follow;")

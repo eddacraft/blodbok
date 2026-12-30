@@ -1,6 +1,6 @@
 namespace native
 
-fn local_links(raw: str, p: Page, attr: str, pages: Vec<Page>, files: Vec<str>, aliases: Vec<Alias>) -> str fails { std.sys.IoError } {
+fn local_links(cfg: toml.Value, raw: str, p: Page, attr: str, pages: Vec<Page>, files: Vec<str>, aliases: Vec<Alias>) -> str fails { std.sys.IoError } {
     let marker = " $attr=\""
     let out = ""
     let i = 0u64
@@ -23,7 +23,7 @@ fn local_links(raw: str, p: Page, attr: str, pages: Vec<Page>, files: Vec<str>, 
             let found_alias = false
             for a in aliases {
                 if path == a.path || "$path/" == a.path {
-                    out.push("${p.base}${a.target}${url[hash..]}")
+                    out.push("${link(cfg,p.base,a.target)}${url[hash..]}")
                     found_alias = true
                     break
                 }
@@ -33,7 +33,7 @@ fn local_links(raw: str, p: Page, attr: str, pages: Vec<Page>, files: Vec<str>, 
                 let found = false
                 for q in pages { if q.path == path && (hash+1 >= url.len() || q.rendered.contains(" id=\"${url[hash+1..]}\"")) { found = true; break } }
                 if !found { fail std.sys.io(.Denied,path) }
-                out.push("${p.base}${route(path)}${url[hash..]}")
+                out.push("${link(cfg,p.base,route(path))}${url[hash..]}")
             } else {
                 let found = false
                 for f in files { if f == path && media(f) { found = true; break } }
@@ -102,11 +102,13 @@ fn boxes(raw: str, base: str, source: str, mut diagrams: Vec<str>) -> str fails 
     out
 }
 
-fn sections(p: Page, mut fields: Vec<Vec<str>>, mut rows: Vec<str>) {
+fn sections(cfg: toml.Value, p: Page, mut fields: Vec<Vec<str>>, mut rows: Vec<str>) {
     let raw = p.rendered
     let pos = if raw.starts_with("<h1 ") { (raw.find("</h1>") ?? 0) + 5 } else { 0u64 }
     let label = ""
-    let url = p.url.clone()
+    // Search adds the base to relative entries. Direct links start with /.
+    let target = if direct(cfg) { link(cfg,p.base,p.url) } else { p.url.clone() }
+    let url = target.clone()
     let level = "0"
     let anchor = fields[0][8].clone()
     while pos <= raw.len() {
@@ -128,7 +130,7 @@ fn sections(p: Page, mut fields: Vec<Vec<str>>, mut rows: Vec<str>) {
         anchor = raw[next+8..stop].clone()
         level = raw[next+2..next+3].clone()
         label = plain(raw[stop+2..close].clone()).trim().clone()
-        url = "${p.url}#$anchor"
+        url = "$target#$anchor"
         pos = close + 5
     }
 }

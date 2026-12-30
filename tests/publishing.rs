@@ -654,3 +654,75 @@ fn footer_text_and_links() {
         p.run(&["check"], false);
     }
 }
+
+#[test]
+fn page_links_can_drop_the_trailing_slash() {
+    let settings = "tabs=[{label='Guide',page='guide/start.md'}]\nfooter_links=[{label='Next',page='guide/next.md'}]\nredirects={'/old'='guide/start.md'}\ntrailing_slash=false";
+    let p = Project::new(&format!("mount='/docs/'\n{settings}"));
+    p.put("index.md", "# Home\n\n[Start](guide/start.md)");
+    p.put(
+        "guide/start.md",
+        "# Start\n\n## Setup\n\n[Home](../index.md) [Next](next.md#more) [Old](/old)\n\n![Dot](/dot.svg)",
+    );
+    p.put("guide/next.md", "# Next\n\n## More");
+    p.put(
+        "dot.svg",
+        "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>",
+    );
+    p.run(&["build"], true);
+    let start = p.read("guide/start/index.html");
+    for link in [
+        r#"class="brand" href="/docs""#,
+        r#"class="selected" href="/docs/guide/start""#,
+        r#"rel="prev" href="/docs/guide/next""#,
+        r#"<a href="/docs">Home</a>"#,
+        r#"<a href="/docs/guide/next#more">Next</a>"#,
+        r#"<a href="/docs/guide/start">Old</a>"#,
+        r#"<nav aria-label="Footer"><a href="/docs/guide/next">"#,
+        r#"src="/docs/assets/media/dot.svg""#,
+        r#"data-base="/docs/""#,
+    ] {
+        assert!(start.contains(link), "{link}");
+    }
+    for file in [
+        "index.html",
+        "guide/start/index.html",
+        "guide/next/index.html",
+        "old/index.html",
+        "404.html",
+    ] {
+        let html = p.read(file);
+        for link in html.split("href=\"").skip(1) {
+            let link = link.split('"').next().unwrap();
+            assert!(
+                !link.ends_with('/') && !link.contains("/#"),
+                "{file}: {link}"
+            );
+        }
+    }
+    assert!(
+        p.read("old/index.html")
+            .contains("0;url=/docs/guide/start\"")
+    );
+    let index = p.read("assets/search.json");
+    for url in ["/docs", "/docs/guide/start", "/docs/guide/start#setup"] {
+        assert!(index.contains(&format!("[\"{url}\",")), "{url}");
+    }
+
+    // The origin root keeps its slash, with a mount or only a url.
+    for root in ["mount='/'", "url='https://example.org'"] {
+        fs::write(p.0.join("blodbok.toml"), format!("{root}\n{settings}")).unwrap();
+        p.run(&["build"], true);
+        let html = p.read("guide/start/index.html");
+        assert!(html.contains(r#"class="brand" href="/""#));
+        assert!(html.contains(r#"href="/guide/next#more""#));
+    }
+    // A landing page forwards to the first page.
+    fs::remove_file(p.0.join("docs/index.md")).unwrap();
+    p.put("guide/start.md", "# Start");
+    p.run(&["build"], true);
+    assert!(p.read("index.html").contains("0;url=/guide/next\""));
+    // Relative links would break without the slash.
+    fs::write(p.0.join("blodbok.toml"), "trailing_slash=false").unwrap();
+    assert!(p.fail(&["check"]).contains("trailing_slash"));
+}
