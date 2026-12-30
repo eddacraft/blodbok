@@ -7,8 +7,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "plans/verification/offline"
-PIN = "f79efc230c913af8c3705393d19c12525301d87fba656bd01781c64533567a5a"
-PAYLOAD = "ed59f6552a58d53840729e3fd7eadb3bbe2486d9dce16429ab5aaaccd0106b0f"
+PIN = "5ec96218a0373db5cd320ac8936a3935d9126225d712a516137c157172d4ed9d"
+PAYLOAD = "8c7be065b89b34cb4dcb0636e4a62bd2286341e18ee58f97fac4f3fb5ba6cb2d"
 HITS = ["/manual/east/#colour-key", "/manual/west/#colour-key"]
 EXE = "reader.exe" if sys.platform == "win32" else "reader"
 

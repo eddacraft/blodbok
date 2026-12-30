@@ -68,7 +68,7 @@ pub fn icon(name: &str) -> String {
     format!(r#"<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>"#)
 }
 
-fn sidebar(pages: &[&Page], index: usize, base: &str, collapsed: &[String]) -> String {
+fn sidebar(pages: &[&Page], index: usize, base: &str, cfg: &Config) -> String {
     let mut html = String::new();
     let current = pages[index];
     let listed: Vec<_> = pages
@@ -89,14 +89,21 @@ fn sidebar(pages: &[&Page], index: usize, base: &str, collapsed: &[String]) -> S
         let keep = stack.iter().zip(&parts).take_while(|(a, b)| a == b).count();
         html.push_str(&"</details>".repeat(stack.len() - keep));
         stack.truncate(keep);
-        for part in &parts[keep..] {
+        // A flat group shows its pages without a heading.
+        let flat = parts.len() == 1
+            && cfg
+                .flat_groups
+                .iter()
+                .any(|g| g.to_lowercase() == parts[0].to_lowercase());
+        let parts = if flat { &[][..] } else { &parts[..] };
+        for part in parts.iter().skip(keep) {
             stack.push(part);
             let path = stack.join(" / ");
             let selected =
                 current.group == path || current.group.starts_with(&format!("{path} / "));
             // Configured names ignore case, as they do for group order.
             let folded = || {
-                collapsed
+                cfg.collapsed_groups
                     .iter()
                     .any(|g| g.to_lowercase() == path.to_lowercase())
             };
@@ -208,13 +215,7 @@ fn metadata(site: &mut Site, cfg: &Config, pages: &[Page]) {
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
         );
         for p in pages.iter().filter(|p| p.allows(Surface::Sitemap)) {
-            writeln!(
-                xml,
-                "  <url><loc>{}{}</loc></url>",
-                esc(&cfg.url),
-                esc(&p.url)
-            )
-            .unwrap();
+            writeln!(xml, "  <url><loc>{}</loc></url>", esc(&cfg.address(&p.url))).unwrap();
         }
         xml.push_str("</urlset>\n");
         site.files.insert("sitemap.xml".into(), xml.into_bytes());
@@ -269,6 +270,69 @@ pub fn output(site: &mut Site, cfg: &Config, pages: &[Page], live: Option<u64>) 
     site.files
         .insert("assets/search.json".into(), serde_json::to_vec(&index)?);
     Ok(())
+}
+
+// Metadata that only makes sense at a known public address.
+fn public_head(cfg: &Config, p: &Page) -> String {
+    if cfg.url.is_empty() || p.unlisted {
+        return String::new();
+    }
+    let url = esc(&cfg.address(&p.url));
+    let mut out = format!(
+        r#"<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{}">
+<meta property="og:title" content="{}">
+<meta property="og:url" content="{url}">
+<meta name="twitter:card" content="summary">"#,
+        esc(&cfg.name),
+        esc(&p.title)
+    );
+    if !p.description.is_empty() {
+        write!(
+            out,
+            "\n<meta property=\"og:description\" content=\"{}\">",
+            esc(&p.description)
+        )
+        .unwrap();
+    }
+    if !cfg.blog.is_empty() {
+        for (kind, file, label) in [("rss", "rss.xml", "RSS"), ("atom", "atom.xml", "Atom")] {
+            write!(
+                out,
+                "\n<link rel=\"alternate\" type=\"application/{kind}+xml\" title=\"{} {label} feed\" href=\"{}{}/{file}\">",
+                esc(&cfg.name),
+                p.base,
+                esc(&cfg.blog)
+            )
+            .unwrap();
+        }
+    }
+    out
+}
+
+fn footer(cfg: &Config, base: &str) -> String {
+    if cfg.footer_text.is_empty() && cfg.footer_links.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from(r#"<footer class="site-footer"><div class="wrap">"#);
+    if !cfg.footer_text.is_empty() {
+        write!(out, "<p>{}</p>", esc(&cfg.footer_text)).unwrap();
+    }
+    if !cfg.footer_links.is_empty() {
+        out.push_str(r#"<nav aria-label="Footer">"#);
+        for link in &cfg.footer_links {
+            let href = if link.page.is_empty() {
+                esc(&link.url)
+            } else {
+                format!("{base}{}", esc(&route(&link.page)))
+            };
+            write!(out, r#"<a href="{href}">{}</a>"#, esc(&link.label)).unwrap();
+        }
+        out.push_str("</nav>");
+    }
+    out.push_str("</div></footer>");
+    out
 }
 
 fn document(
@@ -371,15 +435,8 @@ fn document(
         include_str!("../web/page.html"),
         version_switch = p.version_switch,
         lang = cfg.lang,
-        canonical = if cfg.url.is_empty() || p.unlisted {
-            String::new()
-        } else {
-            format!(
-                r#"<link rel="canonical" href="{}{}">"#,
-                esc(&cfg.url),
-                esc(&p.url)
-            )
-        },
+        head = public_head(cfg, p),
+        footer = footer(cfg, base),
         robots = if p.unlisted {
             r#"<meta name="robots" content="noindex">"#
         } else {
@@ -395,7 +452,7 @@ fn document(
         repo = repo,
         mode = cfg.theme,
         description = esc(&p.description),
-        side = sidebar(pages, i, base, &cfg.collapsed_groups),
+        side = sidebar(pages, i, base, cfg),
         logout = if cfg.logout.is_empty() {
             String::new()
         } else {

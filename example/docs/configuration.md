@@ -20,6 +20,10 @@ Keep project settings in a UTF-8 file named `blodbok.toml` beside the `docs/` di
 | `groups` | Ordered sidebar group names |
 | `tabs` | Navigation entries with label and page |
 | `repo` | Optional HTTPS repository URL |
+| `flat_groups` | Top-level groups shown without a heading |
+| `footer_text` | Optional footer text |
+| `footer_links` | Footer entries with label and page, or label and url |
+| `trailing_slash` | Set to false to drop the final slash from public addresses |
 
 The reader’s saved colour preference overrides the configured default.
 

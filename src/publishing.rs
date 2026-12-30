@@ -186,9 +186,9 @@ fn feeds(cfg: &Config, site: &mut Site, root: &str, mut posts: Vec<&Page>) -> Re
     posts.sort_by(|a, b| b.date.cmp(&a.date).then(a.path.cmp(&b.path)));
     let latest = &posts.first().ok_or("blog has no listed posts")?.date;
     let url = if root.is_empty() && !posts.iter().any(|p| p.url.is_empty()) {
-        esc(&format!("{}{}", cfg.url, posts[0].url))
+        esc(&cfg.address(&posts[0].url))
     } else {
-        esc(&format!("{}{root}", cfg.url))
+        esc(&cfg.address(root))
     };
     let atom_url = esc(&format!("{}{root}atom.xml", cfg.url));
     let name = esc(&cfg.name);
@@ -211,7 +211,7 @@ fn feeds(cfg: &Config, site: &mut Site, root: &str, mut posts: Vec<&Page>) -> Re
         } else {
             &p.description
         });
-        let link = esc(&format!("{}{}", cfg.url, p.url));
+        let link = esc(&cfg.address(&p.url));
         write!(rss,"<item><title>{title}</title><link>{link}</link><guid>{link}</guid><pubDate>{pubdate}</pubDate><description>{desc}</description></item>").unwrap();
         write!(atom,r#"<entry><title>{title}</title><id>{link}</id><link href="{link}"/><updated>{date}T00:00:00Z</updated><summary>{desc}</summary></entry>"#).unwrap();
         // Quote punctuation so a title cannot inject Markdown into the index.

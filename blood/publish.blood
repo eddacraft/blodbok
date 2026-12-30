@@ -34,7 +34,7 @@ fn publish(root: str, cfg: toml.Value, files: Vec<str>, pages: Vec<Page>, blog: 
         if p.url.is_empty() { has_index = true }
         if !p.hidden {
             if home.is_empty() { home = p.url.clone() }
-            xml.push("  <url><loc>${html.escape_text(url)}${p.url}</loc></url>\n")
+            xml.push("  <url><loc>${html.escape_text(address(cfg,p.url))}</loc></url>\n")
         }
     }
     let images = Vec.new<str>()
