@@ -34,15 +34,16 @@ fn feeds(cfg: toml.Value, mut pages: Vec<Page>) -> Vec<str> fails { std.sys.IoEr
     })
     let base = public_url(cfg)
     let site = html.escape_text(cfg.get_str("name") ?? "Documentation")
-    let url = html.escape_attr("$base$root")
+    let url = html.escape_attr(address(cfg,root))
+    let own = html.escape_attr("$base$root")
     let rss = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>$site</title><link>$url</link><description>$site updates</description>"
-    let atom = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>$site</title><id>$url</id><link href=\"$url\"/><link rel=\"self\" href=\"${url}atom.xml\"/><author><name>$site</name></author><updated>${posts[0].date}T00:00:00Z</updated>"
+    let atom = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>$site</title><id>$url</id><link href=\"$url\"/><link rel=\"self\" href=\"${own}atom.xml\"/><author><name>$site</name></author><updated>${posts[0].date}T00:00:00Z</updated>"
     let body = "# Blog\n\n"
     for p in posts {
         let when = pubdate(p.date)?
         let title = html.escape_text(p.title)
         let desc = if p.description.is_empty() { title.clone() } else { html.escape_text(p.description) }
-        let link = html.escape_attr("$base${p.url}")
+        let link = html.escape_attr(address(cfg,p.url))
         rss.push("<item><title>$title</title><link>$link</link><guid>$link</guid><pubDate>$when</pubDate><description>$desc</description></item>")
         atom.push("<entry><title>$title</title><id>$link</id><link href=\"$link\"/><updated>${p.date}T00:00:00Z</updated><summary>$desc</summary></entry>")
         let label = title.replace("\\","\\\\").replace("[","\\[").replace("]","\\]").replace("*","\\*").replace("_","\\_")

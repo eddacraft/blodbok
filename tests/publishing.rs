@@ -539,3 +539,118 @@ fn audit_only_actual_headings_and_preserve_input_tree() {
         p.run(&["check", "new", "--routes", "new/routes.txt"], ok);
     }
 }
+#[test]
+fn public_addresses_can_drop_the_trailing_slash() {
+    let settings = "name='A \"B\" & C'\nurl='https://example.org/docs/'\nblog='news'";
+    let p = Project::new(&format!("{settings}\ntrailing_slash=false"));
+    p.put("index.md", "# Home");
+    p.put(
+        "guide/start.md",
+        "---\ndescription: Say \"hi\"\n---\n# Start \"here\"",
+    );
+    p.put(
+        "news/one.md",
+        "---\ntitle: One\ndate: 2026-01-15\n---\nText",
+    );
+    p.put("quiet.md", "---\nunlisted: true\n---\n# Quiet");
+    p.run(&["build"], true);
+    let html = p.read("guide/start/index.html");
+    for tag in [
+        r#"<link rel="canonical" href="https://example.org/docs/guide/start">"#,
+        r#"<meta property="og:url" content="https://example.org/docs/guide/start">"#,
+        r#"<meta property="og:title" content="Start &quot;here&quot;">"#,
+        r#"<meta property="og:description" content="Say &quot;hi&quot;">"#,
+        r#"<meta property="og:site_name" content="A &quot;B&quot; &amp; C">"#,
+        r#"type="application/rss+xml" title="A &quot;B&quot; &amp; C RSS feed" href="/docs/news/rss.xml">"#,
+        r#"type="application/atom+xml" title="A &quot;B&quot; &amp; C Atom feed" href="/docs/news/atom.xml">"#,
+    ] {
+        assert!(html.contains(tag), "{tag}");
+    }
+    assert!(!p.read("index.html").contains("og:description"));
+    let quiet = p.read("quiet/index.html");
+    assert!(!quiet.contains("og:") && !quiet.contains("rss+xml"));
+    let map = p.read("sitemap.xml");
+    for url in ["docs", "docs/guide/start", "docs/news", "docs/news/one"] {
+        assert!(map.contains(&format!("<loc>https://example.org/{url}</loc>")));
+    }
+    for file in ["news/rss.xml", "news/atom.xml"] {
+        let feed = p.read(file);
+        assert!(feed.contains("https://example.org/docs/news/one<") && !feed.contains("one/"));
+    }
+    assert!(
+        p.read("news/atom.xml")
+            .contains(r#"rel="self" href="https://example.org/docs/news/atom.xml""#)
+    );
+    fs::write(p.0.join("blodbok.toml"), settings).unwrap();
+    p.run(&["build"], true);
+    assert!(
+        p.read("sitemap.xml")
+            .contains("<loc>https://example.org/docs/guide/start/</loc>")
+    );
+    let origin = "url='https://example.org'\ntrailing_slash=false";
+    fs::write(p.0.join("blodbok.toml"), origin).unwrap();
+    p.run(&["build"], true);
+    let home = p.read("index.html");
+    assert!(home.contains(r#"rel="canonical" href="https://example.org/""#));
+    assert!(!home.contains("rss+xml"));
+    fs::write(p.0.join("blodbok.toml"), "").unwrap();
+    p.run(&["build"], true);
+    assert!(!p.read("index.html").contains("og:"));
+}
+
+#[test]
+fn flat_groups_show_pages_without_a_heading() {
+    let p = Project::new(
+        "groups=['Overview','Guides','Roadmap']\nflat_groups=['overview','Roadmap']\ncollapsed_groups=['Guides']",
+    );
+    for (file, group) in [("a", "Overview"), ("b", "Guides"), ("c", "Roadmap")] {
+        p.put(
+            &format!("{file}.md"),
+            &format!("---\ngroup: {group}\n---\n# Page {file}"),
+        );
+    }
+    p.run(&["build"], true);
+    let html = p.read("a/index.html");
+    let nav = html.split_once(r#"id="bb-nav""#).unwrap().1;
+    let nav = nav.split_once("</nav>").unwrap().0;
+    assert!(!nav.contains("<summary>Overview") && !nav.contains("<summary>Roadmap"));
+    assert_eq!(nav.matches("<details").count(), 1);
+    assert_eq!(nav.matches("</details>").count(), 1);
+    let at = |s: &str| nav.find(s).unwrap();
+    assert!(at("Page a") < at("<details>") && at("<details>") < at("Page b"));
+    assert!(at("Page b") < at("</details>") && at("</details>") < at("Page c"));
+    fs::write(p.0.join("blodbok.toml"), "flat_groups=['A / B']").unwrap();
+    p.run(&["check"], false);
+}
+
+#[test]
+fn footer_text_and_links() {
+    let p = Project::new("");
+    p.put("index.md", "# Home");
+    p.put("guide/start.md", "# Start");
+    p.put("quiet.md", "---\nunlisted: true\n---\n# Quiet");
+    p.run(&["build"], true);
+    assert!(!p.read("index.html").contains("site-footer"));
+    fs::write(
+        p.0.join("blodbok.toml"),
+        "footer_text='© Example & Co'\nfooter_links=[{label='Start <here>',page='guide/start.md'},{label='Source',url='https://example.org/?a=1&b=2'}]",
+    )
+    .unwrap();
+    p.run(&["build"], true);
+    assert!(p.read("guide/start/index.html").contains(
+        r#"<footer class="site-footer"><div class="wrap"><p>© Example &amp; Co</p><nav aria-label="Footer"><a href="../../guide/start/">Start &lt;here&gt;</a><a href="https://example.org/?a=1&amp;b=2">Source</a></nav></div></footer>"#
+    ));
+    for bad in [
+        "{label='A'}",
+        "{label='',page='index.md'}",
+        "{label='A',page='index.md',url='https://example.org'}",
+        "{label='A',url='http://example.org'}",
+        "{label='A',url='javascript:alert(1)'}",
+        "{label='A',page='missing.md'}",
+        "{label='A',page='quiet.md'}",
+        "{label='A',page='index.md',extra='B'}",
+    ] {
+        fs::write(p.0.join("blodbok.toml"), format!("footer_links=[{bad}]")).unwrap();
+        p.run(&["check"], false);
+    }
+}

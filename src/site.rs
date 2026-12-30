@@ -30,6 +30,20 @@ pub struct Config {
     pub mount: String,
     pub logout: String,
     pub collapsed_groups: Vec<String>,
+    pub flat_groups: Vec<String>,
+    pub trailing_slash: Option<bool>,
+    pub footer_text: String,
+    pub footer_links: Vec<FooterLink>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FooterLink {
+    pub label: String,
+    #[serde(default)]
+    pub page: String,
+    #[serde(default)]
+    pub url: String,
 }
 
 #[derive(Deserialize)]
@@ -41,6 +55,21 @@ pub struct Tab {
 }
 
 impl Config {
+    // Public address of a page, for metadata, feeds and the sitemap. The slash
+    // of a bare origin always stays.
+    pub fn address(&self, path: &str) -> String {
+        let full = format!("{}{path}", self.url);
+        if self.trailing_slash == Some(false)
+            && let Some(short) = full.strip_suffix('/')
+            && short
+                .split_once("://")
+                .is_some_and(|(_, rest)| rest.contains('/'))
+        {
+            return short.into();
+        }
+        full
+    }
+
     // The most specific folder wins. An empty scope collects remaining pages.
     pub fn section(&self, path: &str) -> Option<usize> {
         self.tabs
@@ -304,6 +333,17 @@ pub(crate) fn validate(mut cfg: Config) -> Result<Config> {
     if !cfg.blog.is_empty() && (!valid(&cfg.blog) || cfg.url.is_empty() || cfg.blog.contains('/')) {
         return Err("blog requires a folder name and a public url".into());
     }
+    if cfg.flat_groups.iter().any(|g| g.contains(" / ")) {
+        return Err("flat_groups accepts top-level groups only".into());
+    }
+    for link in &cfg.footer_links {
+        if link.label.trim().is_empty() || link.page.is_empty() == link.url.is_empty() {
+            return Err("a footer link needs a label and either a page or a url".into());
+        }
+        if !link.url.is_empty() && !link.url.starts_with("https://") {
+            return Err("footer urls must use HTTPS".into());
+        }
+    }
     public_base(&mut cfg)?;
     Ok(cfg)
 }
@@ -423,6 +463,13 @@ pub fn compile(dir: &Path, live: Option<u64>) -> Result<Site> {
         }
         if !sources.pages.contains(&tab.page) {
             return Err(format!("unknown tab page: {}", tab.page).into());
+        }
+    }
+    for link in cfg.footer_links.iter().filter(|l| !l.page.is_empty()) {
+        if !sources.pages.contains(&link.page)
+            || pages.iter().any(|p| p.path == link.page && p.unlisted)
+        {
+            return Err(format!("unknown or unlisted footer page: {}", link.page).into());
         }
     }
     if scoped {

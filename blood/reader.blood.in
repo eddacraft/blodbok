@@ -30,7 +30,9 @@ fn document(fields: Vec<Vec<str>>) -> str {
     let code = icons[8]
     let find = if h[15] == "true" { "<button class=\"find\" aria-label=\"Search docs\">$search<span>Search docs…</span><kbd>Ctrl K</kbd></button>" } else { "" }
     let styles = ""
-    let canonical = ""
+    let head = ""
+    let foot = ""
+    let foot_links = ""
     let nav = Vec.new<Vec<str>>()
     let tabs = ""
     let pager = ""
@@ -41,7 +43,16 @@ fn document(fields: Vec<Vec<str>>) -> str {
     for i in 2u64..fields.len() {
         let row = fields[i]
         match row[0] {
-            "canonical" => canonical = "<link rel=\"canonical\" href=\"${row[1]}${row[2]}\">",
+            "public" => {
+                head = "<link rel=\"canonical\" href=\"${row[1]}\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"${row[2]}\">\n<meta property=\"og:title\" content=\"${row[3]}\">\n<meta property=\"og:url\" content=\"${row[1]}\">\n<meta name=\"twitter:card\" content=\"summary\">"
+                if !description.is_empty() { head.push("\n<meta property=\"og:description\" content=\"$description\">") }
+                if !row[4].is_empty() {
+                    head.push("\n<link rel=\"alternate\" type=\"application/rss+xml\" title=\"${row[2]} RSS feed\" href=\"$base${row[4]}/rss.xml\">")
+                    head.push("\n<link rel=\"alternate\" type=\"application/atom+xml\" title=\"${row[2]} Atom feed\" href=\"$base${row[4]}/atom.xml\">")
+                }
+            }
+            "footer_text" => foot = "<p>${row[1]}</p>",
+            "footer_link" => foot_links.push("<a href=\"${row[1]}\">${row[2]}</a>"),
             "style" => styles.push("<link rel=\"stylesheet\" href=\"${base}assets/media/${row[1]}\">"),
             "nav" => nav.push(row.clone()),
             "tab" => {
@@ -60,6 +71,8 @@ fn document(fields: Vec<Vec<str>>) -> str {
         }
     }
     let side = sidebar(nav, base, icons[11])
+    if !foot_links.is_empty() { foot.push("<nav aria-label=\"Footer\">$foot_links</nav>") }
+    let footer = if foot.is_empty() { "" } else { "<footer class=\"site-footer\"><div class=\"wrap\">$foot</div></footer>" }
     TEMPLATE
 }
 fn code_box(h: Vec<str>, lines: Vec<str>) -> str {
@@ -97,8 +110,10 @@ fn sidebar(rows: Vec<Vec<str>>, base: str, down: str) -> str {
         }
         for k in keep..depth {
             let part = first[5+k*2]
-            stack.push(part.clone())
             let state = first[6+k*2]
+            // A flat group shows its pages without a heading.
+            if state == "flat" { continue }
+            stack.push(part.clone())
             let opened = if state == "selected" || (rows.len() < 80 && state != "fold") { " open" } else { "" }
             out.push("<details$opened><summary>$part$down</summary>")
         }
@@ -129,4 +144,3 @@ fn sidebar(rows: Vec<Vec<str>>, base: str, down: str) -> str {
     for _ in 0u64..stack.len() { out.push("</details>") }
     out
 }
-

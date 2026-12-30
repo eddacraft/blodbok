@@ -50,7 +50,7 @@ kbd,.dismiss{margin-left:auto;padding:1px 6px;color:var(--subtle);border-radius:
 .grid{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--aside);column-gap:var(--gap)}
 #bb-nav,aside{align-self:start;position:sticky;top:var(--header);max-height:calc(100dvh - var(--header));overflow-y:auto;scrollbar-width:thin;padding-block:41px 56px;font-size:14px;line-height:1.5}
 #bb-nav{border-right:1px solid var(--line);padding-right:24px;height:calc(100dvh - var(--header));padding-top:38px}
-#bb-nav details+details{margin-top:26px}
+#bb-nav details+details,#bb-nav>a+details,#bb-nav>details+a{margin-top:26px}
 #bb-nav summary{list-style:none;font-size:13.5px;font-weight:645;color:var(--ink);padding:0 10px 0 12px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between}
 summary::-webkit-details-marker{display:none}
 #bb-nav summary .i{width:15px;color:var(--subtle);transition:transform .16s}
@@ -134,6 +134,10 @@ body:has(dialog[open]){overflow:hidden}
 #bb-results a.chosen{background:var(--tint);color:var(--accent)}
 #bb-results small{display:block;color:var(--subtle);font-weight:430;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 footer{font-size:12px;font-weight:480;padding-block:10px;gap:24px;color:var(--subtle);border-top:1px solid var(--line);border-bottom:none}
+.site-footer{display:block;padding:0}
+.site-footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-block:20px}
+.site-footer p{margin:0}
+.site-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
 #bb-source{width:min(870px,94vw)}
 #bb-source pre{white-space:pre-wrap;max-height:65dvh}
 #bb-zoom{width:fit-content;max-width:95vw;max-height:95dvh;background:transparent;border:none;overflow:visible;color:white}
@@ -195,7 +199,7 @@ footer{font-size:12px;font-weight:480;padding-block:10px;gap:24px;color:var(--su
 }
 @media(max-width:365px){.version{display:none}}
 @media print{
-  header,#bb-nav,aside,.pager,#bb-copy-page,.copy-code,.anchor,#bb-toast,dialog{display:none!important}
+  header,.site-footer,#bb-nav,aside,.pager,#bb-copy-page,.copy-code,.anchor,#bb-toast,dialog{display:none!important}
   .grid{display:block;width:100%}
   body{background:#fff;color:#111}
   pre{white-space:pre-wrap}

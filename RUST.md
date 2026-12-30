@@ -74,6 +74,8 @@ tabs = [
 ]
 ```
 
+Listed pages also carry social preview tags (`og:` and `twitter:card`) when `url` is set, and links to both feeds when `blog` is set. There is no preview image. Set `trailing_slash = false` when the host serves pages without a final slash. It applies to canonical links, social tags, feeds and the sitemap. Links between pages keep the slash.
+
 The optional `url` is the full public base URL. It sets the mount from the path or uses the configured `mount` when given an origin. Paths must agree if both are present. Only listed pages receive canonical links and sitemap entries. Omit `url` for private builds or standalone previews. All builds include a themed `404.html` that uses the configured mount, defaulting to the origin root. Configure the host to return it with HTTP 404. Local `serve` suppresses public metadata. The language defaults to `en`. It identifies the document language and does not translate interface labels.
 
 With `scope` on each tab the longest matching folder prefix selects the active tab, sidebar and previous/next links. The empty prefix collects remaining pages. All pages must be covered. Omit `scope` on all tabs for a shared sidebar. Search covers the whole build, so keep different access policies in separate projects.
@@ -97,6 +99,7 @@ The generated list is an estimate from file names, IDs and slugs. Compare with a
 ```toml
 groups = ["Start", "Guides", "Guides / API", "Guides / CLI"]
 collapsed_groups = ["Guides / API"]
+flat_groups = ["Overview"]
 edit_url = "https://github.com/example/project/edit/main/docs/"
 
 [redirects]
@@ -104,6 +107,20 @@ edit_url = "https://github.com/example/project/edit/main/docs/"
 ```
 
 Folders nest automatically. Override with `group: Guides / API` and use `sidebar_position` to order pages. Names in `groups` and `collapsed_groups` ignore letter case. A parent you leave out takes the place of its first listed child. Configure the edit folder explicitly to enable GitHub links on listed source pages. The file path determines the canonical route. A scalar `slug` supplies an additional path relative to the folder, or the site root if it starts with `/`. An unlisted page gains no additional path, and a `[redirects]` entry cannot target one. Redirects are static HTML refresh pages with a fallback link. Configure HTTP redirects at the host if you need status codes, query strings or fragment preservation.
+
+A group in `flat_groups` shows its pages without a heading, in the position set by `groups`. Use it for a page that sits outside any category. Only top-level groups can be flat.
+
+### Footer
+
+```toml
+footer_text = "© 2026 Example"
+footer_links = [
+  {label = "Handbook", page = "index.md"},
+  {label = "Source", url = "https://github.com/example/project"}
+]
+```
+
+The footer appears when either setting is present. Each link needs a label and either a listed page or an HTTPS address. Style it with `.site-footer` in your own CSS.
 
 ### Writing guides
 

@@ -2,6 +2,13 @@
 
 ## Unreleased — Blood development build
 
+These settings work in both the Blood and Rust builds.
+
+- Add a site footer with `footer_text` and `footer_links`.
+- Show pages outside a sidebar category with `flat_groups`.
+- Drop the final slash from canonical links, feeds and the sitemap with `trailing_slash = false`.
+- Add social preview tags to listed pages when `url` is set, and feed links when `blog` is set.
+
 - Use `make` to build blodbok in Blood and `make test` to run the CLI and publishing contracts. The Rust preview remains available for live reload and governed collections. Its release checks and approvals cover Rust only.
 
 ## 0.2.0-preview.3 — candidate

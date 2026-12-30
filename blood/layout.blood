@@ -12,8 +12,8 @@ fn section(cfg: toml.Value, file: str) -> u64 {
     choice
 }
 
-fn folded(cfg: toml.Value, group: str) -> bool {
-    let groups = cfg.get_array("collapsed_groups") ?? return false
+fn listed(cfg: toml.Value, key: str, group: str) -> bool {
+    let groups = cfg.get_array(key) ?? return false
     for item in groups { if item is .Str(text) && text.lower()==group.lower() { return true } }
     false
 }
@@ -38,8 +38,8 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         id = raw[8..raw.find("\">") ?? 8].clone()
         start = (raw.find("</h1>") ?? 0) + 5
     }
-    let links = local_links(raw[start..].clone(),p,"href",pages,files,aliases)?
-    let body = boxes(local_links(links,p,"src",pages,files,aliases)?,p.base,p.source,mut diagrams)?
+    let linked = local_links(raw[start..].clone(),p,"href",pages,files,aliases)?
+    let body = boxes(local_links(linked,p,"src",pages,files,aliases)?,p.base,p.source,mut diagrams)?
     let fields = Vec.new<Vec<str>>()
     fields.push([html.escape_attr(cfg.get_str("lang") ?? "en"),html.escape_attr(cfg.get_str("theme") ?? "light"),p.base.clone(),"",
         html.escape_text(p.title),html.escape_text(cfg.get_str("name") ?? "Docs"),html.escape_attr(p.description),
@@ -50,7 +50,7 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         icon("print"),icon("code"),icon("copy"),icon("external"),icon("down")])
     fields.push(["source",html.escape_text(p.source)])
     if !p.hidden {
-        if !public_url(cfg).is_empty() { fields.push(["canonical",html.escape_attr(public_url(cfg)),p.url.clone()]) }
+        if !public_url(cfg).is_empty() { fields.push(["public",html.escape_attr(address(cfg,p.url)),html.escape_attr(cfg.get_str("name") ?? "Docs"),html.escape_attr(p.title),html.escape_attr(cfg.get_str("blog") ?? "")]) }
         if !p.generated && cfg.get_str("edit_url") is .Some(edit) { fields.push(["edit",html.escape_attr(edit),p.path.clone()]) }
     }
     if cfg.get_array("styles") is .Some(styles) {
@@ -63,6 +63,19 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
         if !valid { fail std.sys.io(.Denied,"missing or unlisted tab $dest") }
         let active = n == selected
         fields.push(["tab","$active",route(dest),html.escape_text(tabs[n].get_str("label") ?? "")])
+    }
+    let words = cfg.get_str("footer_text") ?? ""
+    if !words.is_empty() { fields.push(["footer_text",html.escape_text(words)]) }
+    let links = cfg.get_array("footer_links") ?? Vec.new<toml.Value>()
+    for link in links {
+        let label = html.escape_text(link.get_str("label") ?? "")
+        let url = link.get_str("url") ?? ""
+        if !url.is_empty() { fields.push(["footer_link",html.escape_attr(url),label]); continue }
+        let dest = link.get_str("page") ?? ""
+        let valid = false
+        for q in pages { if q.path == dest && !q.hidden { valid = true } }
+        if !valid { fail std.sys.io(.Denied,"missing or unlisted footer page $dest") }
+        fields.push(["footer_link","${p.base}${html.escape_attr(route(dest))}",label])
     }
     let prev = pages.len()
     let next = pages.len()
@@ -78,7 +91,7 @@ fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliase
             let stop = q.group.find_from(" / ",at) ?? q.group.len()
             let path = q.group[0..stop].clone()
             nav.push(html.escape_text(q.group[at..stop].clone()))
-            nav.push(if p.group == path || p.group.starts_with("$path / ") { "selected" } else if folded(cfg,path) { "fold" } else { "auto" })
+            nav.push(if at == 0 && stop == q.group.len() && listed(cfg,"flat_groups",path) { "flat" } else if p.group == path || p.group.starts_with("$path / ") { "selected" } else if listed(cfg,"collapsed_groups",path) { "fold" } else { "auto" })
             at = stop+3
         }
         fields.push(nav)

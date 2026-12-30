@@ -2,7 +2,7 @@
 <html lang="{lang}" data-theme="{mode}" data-base="{base}"{live}>
 <head>
 <meta charset="utf-8">
-{robots}{canonical}
+{robots}{head}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · {name}</title>
 <meta name="description" content="{description}">
@@ -47,7 +47,7 @@
       <button class="print">{print}Print page</button>
     </div>
   </aside>
-</div>
+</div>{footer}
 <dialog id="bb-search" aria-label="Search documentation">
   <div class="dialog-title">{search}<input id="bb-query" type="search" autocomplete="off" placeholder="Search docs…" aria-label="Search docs" aria-controls="bb-results" autofocus><button class="dismiss" aria-label="Close search">Esc</button></div>
   <div id="bb-results" aria-live="polite"></div>
