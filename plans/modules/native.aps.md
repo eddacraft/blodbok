@@ -65,9 +65,11 @@ For performance comparisons, run both implementations on one runner against iden
 
 ### NATIVE-006: Share public Markdown articles with edda-web
 
-- **Status:** In Progress
+- **Status:** Merged: 2026-12-30
 - **Intent:** Let authors reuse public article bodies without treating unsupported visibility metadata as prose.
 - **Expected Outcome:** The [portable article example](../../docs/portable-markdown.md) builds with valid sibling links and fragments. The Blood CLI rejects leading TOML frontmatter during check, build and migration. A rejection preserves the previous site and creates no import.
 - **Files:** blood/main.blood, scripts/test-blood.mjs, README.md, docs/portable-markdown.md, CHANGELOG.md
 - **Validation:** `make test` covers public links, native draft exclusion, TOML diagnostics, a preserved search index and migration refusal.
 - **Local evidence:** Blood 0.0.26 with Clang 22 on Linux x86-64 passed the smoke checks and all 39 CLI and publishing tests. The same TOML draft initially passed validation as a searchable third page.
+- **Merge evidence:** [PR 5](https://github.com/eddacraft/blodbok/pull/5) landed at `5f9ae49f5d253c18313d38b632aaa63ecaa25eb8a21c16c573d8d8a36955fc41`. [Branch CI](https://github.com/eddacraft/blodbok/actions/runs/52707585906) and [PR CI](https://github.com/eddacraft/blodbok/actions/runs/52707593689) passed all ten applicable checks across Linux, macOS and Windows. Both tag-only draft jobs were skipped.
+- **Interoperability evidence:** With Blood 0.0.26 the generator rendered the [edda-web handbook](https://github.com/eddacraft/edda-web/pull/16) from 11 reviewed pages. The shared tutorial matched its standalone edda-web rendering on the title, three section IDs and four paragraphs. This is source compatibility evidence only. Existing release gates remain in force.
