@@ -1,0 +1,168 @@
+{
+  "assets": [
+    "fonts/inter.woff2",
+    "lamps.svg",
+    "route.svg",
+    "station.css"
+  ],
+  "destination": "private-rehearsal",
+  "files": {
+    "ACKNOWLEDGEMENTS.md": {
+      "bytes": 15776,
+      "licence": "Third-party notices",
+      "sha256": "e29846b17ff43fb24cf809e70a588602da7beaa5d1461d60e299cf5ebb1805bd"
+    },
+    "LICENSE": {
+      "bytes": 11358,
+      "licence": "Apache-2.0",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "THIRD-PARTY-NOTICES.txt": {
+      "bytes": 44589,
+      "licence": "Third-party notices",
+      "sha256": "b3cb49b015ca693b744be76dc2b4a1ca14e4e9e5c9ec2512eb24b0f8a43b9ac7"
+    },
+    "mount.txt": {
+      "bytes": 8,
+      "licence": "Apache-2.0",
+      "sha256": "144641d428a7b4f0d0b140cb2c36a63b3e5560de4c850a8a4e7d4b2e0a0a2a3e"
+    },
+    "search.tsv": {
+      "bytes": 837,
+      "licence": "Apache-2.0",
+      "sha256": "c3c2a501e8f85fb63f9e892077498f1bdac08c65ad127293458e8524b2f274a0"
+    },
+    "site/404.html": {
+      "bytes": 573,
+      "licence": "Apache-2.0",
+      "sha256": "657f6c43abf09fa240d71f65b98dc254d72d9bb583225bbf05b3df30890464a7"
+    },
+    "site/assets/Inter-OFL.txt": {
+      "bytes": 4377,
+      "licence": "OFL-1.1",
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
+    },
+    "site/assets/blodbok.css": {
+      "bytes": 14282,
+      "licence": "Apache-2.0",
+      "sha256": "aa1d72b4592e89d3d6bb897c5f0e20fb8df0c4c511d72fd05216071646fe31f1"
+    },
+    "site/assets/blodbok.js": {
+      "bytes": 9490,
+      "licence": "Apache-2.0",
+      "sha256": "7b03e1816915bbc4e1e707f61174cb3c1f48c8ac55dfd64cb6e4aca9f9c956a0"
+    },
+    "site/assets/diagram-0.svg": {
+      "bytes": 1588,
+      "licence": "Apache-2.0",
+      "sha256": "00e3ab100f03e33fead3320128b7539b16ea795d34068b6829bc49582c38a79c"
+    },
+    "site/assets/inter.woff2": {
+      "bytes": 46628,
+      "licence": "OFL-1.1",
+      "sha256": "a2e46a1e7f9840d0f73f82010cb9acc0dd4e625de19e29b5b0ecf7ad14d27750"
+    },
+    "site/assets/mark.svg": {
+      "bytes": 291,
+      "licence": "Apache-2.0",
+      "sha256": "d8fe4a1c433800794086ebb01e58fe5921b0eeff3457e23c1b517815e19096c8"
+    },
+    "site/assets/media/fonts/inter.woff2": {
+      "bytes": 46628,
+      "licence": "OFL-1.1",
+      "sha256": "a2e46a1e7f9840d0f73f82010cb9acc0dd4e625de19e29b5b0ecf7ad14d27750"
+    },
+    "site/assets/media/lamps.svg": {
+      "bytes": 375,
+      "licence": "Apache-2.0",
+      "sha256": "800831819fb914e956c9f690f0413e334c4fd4f0b03360e4f85a639530b6ff3e"
+    },
+    "site/assets/media/station.css": {
+      "bytes": 137,
+      "licence": "Apache-2.0",
+      "sha256": "ee19e4d3e2a82629978abee32c73a6def764119989d072fa236b692f5b15777c"
+    },
+    "site/assets/mode.js": {
+      "bytes": 324,
+      "licence": "Apache-2.0",
+      "sha256": "7095640b562f9aff594641121a39feb48b0acac660100236912a53b1873f4921"
+    },
+    "site/assets/search.json": {
+      "bytes": 910,
+      "licence": "Apache-2.0",
+      "sha256": "28e00c201b7cf17dec257e08f0348da4ca5d2e08510a5c25d968650bd6640ea2"
+    },
+    "site/assets/static.css": {
+      "bytes": 245,
+      "licence": "Apache-2.0",
+      "sha256": "86c9000116bea832b82912a71aed0d4e510c295276047686e61c702287b41c32"
+    },
+    "site/east/index.html": {
+      "bytes": 5010,
+      "licence": "Apache-2.0",
+      "sha256": "5a33971f1860b88b8577fac18e08b2a6891bea8d7d6d1cc83988de213ba212f0"
+    },
+    "site/index.html": {
+      "bytes": 5745,
+      "licence": "Apache-2.0",
+      "sha256": "2a7988829a1b8660cfd63b25f127f69ac8368ae78f6c93e1c42983872e8a61d7"
+    },
+    "site/west/index.html": {
+      "bytes": 4840,
+      "licence": "Apache-2.0",
+      "sha256": "0766a4943d4698d985a8c629499adfb23f44726813849b9c7d6d5d3a47c6025c"
+    }
+  },
+  "format": "BLODBOK",
+  "manifestSha256": "eef9eb1041950c08b7e81e50524437bd8712aaf1dfe0d9a9b4a6cd81432cfdd5",
+  "payloadBytes": 214574,
+  "payloadSha256": "ed59f6552a58d53840729e3fd7eadb3bbe2486d9dce16429ab5aaaccd0106b0f",
+  "policySha256": "b7a71079245cc639c83a59dc1e13209f84db71eb386de34d48632810a661ee48",
+  "records": [
+    "first",
+    "home",
+    "second"
+  ],
+  "requestSha256": "730b18414b33ce065624e2ad04d6dd0a0915f572a42e16e1307273ff164bf896",
+  "revision": "Lantern@1",
+  "scope": {
+    "audience": "public",
+    "collection": "east",
+    "mount": "/manual/",
+    "policy": "P1",
+    "source": "S1"
+  },
+  "sources": {
+    "east.md": {
+      "bytes": 166,
+      "licence": "Apache-2.0",
+      "sha256": "4725d68c926bf87c6133b18b00b238ea2c980f1bc7c361cad2a2c6e10b8c161d"
+    },
+    "fonts/inter.woff2": {
+      "bytes": 46628,
+      "licence": "OFL-1.1",
+      "sha256": "a2e46a1e7f9840d0f73f82010cb9acc0dd4e625de19e29b5b0ecf7ad14d27750"
+    },
+    "index.md": {
+      "bytes": 430,
+      "licence": "Apache-2.0",
+      "sha256": "ab3903aa5ee564cb07e3a66506d7f7a8613d5081ac10f760f925961928d1c408"
+    },
+    "lamps.svg": {
+      "bytes": 375,
+      "licence": "Apache-2.0",
+      "sha256": "800831819fb914e956c9f690f0413e334c4fd4f0b03360e4f85a639530b6ff3e"
+    },
+    "station.css": {
+      "bytes": 137,
+      "licence": "Apache-2.0",
+      "sha256": "ee19e4d3e2a82629978abee32c73a6def764119989d072fa236b692f5b15777c"
+    },
+    "west.md": {
+      "bytes": 166,
+      "licence": "Apache-2.0",
+      "sha256": "4725d68c926bf87c6133b18b00b238ea2c980f1bc7c361cad2a2c6e10b8c161d"
+    }
+  },
+  "uncompressedBytes": 214011
+}

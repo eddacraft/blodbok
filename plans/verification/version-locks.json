@@ -1,0 +1,375 @@
+{
+  "recipeSha256": "40018cbfc81d74f30fa74067eb56ac645069371afad45866bbb78dc469f5467c",
+  "policySha256": "bfb07d356773f254e3ad52742b59ed53e21b8008dfbc468d454d94996d7be1c8",
+  "fixtureSha256": "750a639281455b0c015045929977026eaa53cdf8edd65089e25b4fd747d62e7e",
+  "versions": {
+    "v1": "refs/tags/v1",
+    "v2": "refs/tags/v2"
+  },
+  "locks": {
+    "sha1": [
+      {
+        "collection": "east",
+        "audience": "public",
+        "variant": "base",
+        "v1": {
+          "object": "c28f3bd0bb16657cfaa5d89ab2baabb88e0fbcb2",
+          "commit": "5c4844b755ce8aeaf79fec36c425103232872d5e",
+          "tree": "e7045746bbb79a0a979aab8b3b4b35fd2d8f4bdb"
+        },
+        "v2": {
+          "object": "307392dcab2c611b3d56144663ba746d61ff2998",
+          "commit": "307392dcab2c611b3d56144663ba746d61ff2998",
+          "tree": "724bad207acff2f66fb9c776a89b7406299cb4c2"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "public",
+        "variant": "pair",
+        "v1": {
+          "object": "86de796397bed2300e04f6958586e5bce04a4ec5",
+          "commit": "441a677b5f368ae984288630f6151d748f61e20b",
+          "tree": "bcb3374b093ced9ede94f7f75e7bd852386e2ac8"
+        },
+        "v2": {
+          "object": "044a24da14cde5002e54fd9250f7e77018c8d3f1",
+          "commit": "044a24da14cde5002e54fd9250f7e77018c8d3f1",
+          "tree": "87a83f921933dc322e7017a168334eaeffc636e5"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "signed-in",
+        "variant": "base",
+        "v1": {
+          "object": "ce6736409c66c4751618ebc7989dde3b7e1dbc96",
+          "commit": "afe747fb831bea5c3603b4f471ff22601e623730",
+          "tree": "627ed02a12ef14b687e152840465a2dbe8b5e89d"
+        },
+        "v2": {
+          "object": "3c229809a650ce18f3f287def66d69d22d711ed7",
+          "commit": "3c229809a650ce18f3f287def66d69d22d711ed7",
+          "tree": "a7e87d1a3818239c9d3c728d42c09b5573baacf1"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "signed-in",
+        "variant": "pair",
+        "v1": {
+          "object": "7f08814b9546ad00876123ef5881401dfed85bf0",
+          "commit": "b3e806c72ed8db5222b0f193dd5f66534e9880c1",
+          "tree": "6affd52cea15ca19a681c23b2faf97f62d71244d"
+        },
+        "v2": {
+          "object": "718bcfca604f6da63d72fc191b9098dccf1ba908",
+          "commit": "718bcfca604f6da63d72fc191b9098dccf1ba908",
+          "tree": "becedd8cbc680751747bbb05704e96d12096c8aa"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "licensed",
+        "variant": "base",
+        "v1": {
+          "object": "8cbb56196ed7bcf1ec9178ae7f69acda46f8cb07",
+          "commit": "af8b25c716eedb5f034d2293af10c146193250cf",
+          "tree": "503e44a70c11c1792d22607650aac1b7f2c5723f"
+        },
+        "v2": {
+          "object": "247ca9240f44d4a090a6435d32608fdbdc164155",
+          "commit": "247ca9240f44d4a090a6435d32608fdbdc164155",
+          "tree": "9c9188031c412ebb931589effea3e1b109fb4071"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "licensed",
+        "variant": "pair",
+        "v1": {
+          "object": "958949b87627f03dcbfd4c663f5d80ba242dd771",
+          "commit": "0f97f2ab80eb3beaab4c0388f3ee1b61fb836c84",
+          "tree": "f7373d974d16b8ae853fd4d1bb721fad22de4801"
+        },
+        "v2": {
+          "object": "81f0ef6c5f6ae55ac80aa81efcf8b027855baa9a",
+          "commit": "81f0ef6c5f6ae55ac80aa81efcf8b027855baa9a",
+          "tree": "d966a5b3c14968f1e7fc45864089d931d6667e53"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "public",
+        "variant": "base",
+        "v1": {
+          "object": "54df74e08b1fd6e50df7da5aedb3769d711694a0",
+          "commit": "29c6b18de4ed280c4732d6971134a6705870499b",
+          "tree": "5a24075ac10cbc5d0058da6f0ea22b1c1db72db7"
+        },
+        "v2": {
+          "object": "991a12d55c8f1f8335ace8a2e1590c40b1823a2c",
+          "commit": "991a12d55c8f1f8335ace8a2e1590c40b1823a2c",
+          "tree": "55b7c9edf64a7581a3f890179167cec7d662c82a"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "public",
+        "variant": "pair",
+        "v1": {
+          "object": "d1327277b9493872a8bcc4a2afb1b7cab26fd441",
+          "commit": "22d3dea068edfa95cc9d4bfef0b9716ac596df4f",
+          "tree": "f0c85c75c3e7de09e1b35c8183a31e437f059087"
+        },
+        "v2": {
+          "object": "9659dea7302d587661498f049f356a909d8f30d2",
+          "commit": "9659dea7302d587661498f049f356a909d8f30d2",
+          "tree": "57a3511027d3ea65a7881fb0b3ae0146b04f4bdf"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "signed-in",
+        "variant": "base",
+        "v1": {
+          "object": "2917455c8ae14bf268ef3f5fd7846872a477096b",
+          "commit": "289b0730cbe5af792940a76399d28112e0f6a48a",
+          "tree": "57571c0d95f5048789842f74e6c811aa565b2d14"
+        },
+        "v2": {
+          "object": "cee53a5fa92dcd94bd350b40d026aba3e67071bc",
+          "commit": "cee53a5fa92dcd94bd350b40d026aba3e67071bc",
+          "tree": "417b9383e19e18ff7fa1c10550e15b60fc6c63d7"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "signed-in",
+        "variant": "pair",
+        "v1": {
+          "object": "dce82dbea1bf275aacff237202749b98be19a6ff",
+          "commit": "d0c925d7be269800aca424ba7451271e26a4d032",
+          "tree": "609391b2eb5951b5ffcfc5a0f00f9750f3e2936b"
+        },
+        "v2": {
+          "object": "c119314530cb69b10e3e81be386929991f9dc044",
+          "commit": "c119314530cb69b10e3e81be386929991f9dc044",
+          "tree": "166265d36834f05aefb606fda5aa0b5f32f207e6"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "licensed",
+        "variant": "base",
+        "v1": {
+          "object": "4ec3adf9f6b3b8e3202461ad2ef233e8f7c0b585",
+          "commit": "36b79eaf3cd53d63c5d27072c78449e63bb985e0",
+          "tree": "aed4f83bf85f059d6426ac5e85c98a403ace3eac"
+        },
+        "v2": {
+          "object": "0f26a51abe4a9f48f6a8f860b2c571742bddf3a6",
+          "commit": "0f26a51abe4a9f48f6a8f860b2c571742bddf3a6",
+          "tree": "9c51281b6b77a28a04278c3ad3a1369e25fd6ae4"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "licensed",
+        "variant": "pair",
+        "v1": {
+          "object": "9071ffd4267ace4be15ea5c3ba629dcb6789322d",
+          "commit": "7cd1d66a1d87829d938740ac8a615be131fd1c53",
+          "tree": "7ccd521db89c211eae2d4e402e3ff304e52c3ebb"
+        },
+        "v2": {
+          "object": "7e3b7aec8396486fc9c82b2809c4dbda701cb9d6",
+          "commit": "7e3b7aec8396486fc9c82b2809c4dbda701cb9d6",
+          "tree": "786317bbbbb464c8ad483310f5ed3b2aec83e1da"
+        }
+      }
+    ],
+    "sha256": [
+      {
+        "collection": "east",
+        "audience": "public",
+        "variant": "base",
+        "v1": {
+          "object": "acc00265a00d64305429eb07fc3b8b7d24015ca4c7379d3f5c9b24c32c5afcd0",
+          "commit": "727a51f6817b78452c248aec772201632d5ed2e5c0b55f42d6397e64bdf54ee2",
+          "tree": "1a78d0cf1954349a782ae81091e86b405e9fbd78c3bae5517bb611653731276c"
+        },
+        "v2": {
+          "object": "721d7ba12352fb669ad11bc98ae263cc87b76b6cd7718fbe0328b2dec502a18f",
+          "commit": "721d7ba12352fb669ad11bc98ae263cc87b76b6cd7718fbe0328b2dec502a18f",
+          "tree": "4c143105cb6def186558f5fa21fbb5571821d4b7558b4d26964b820e5e487ef3"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "public",
+        "variant": "pair",
+        "v1": {
+          "object": "957431bd505308a66d20c51298e500438e8079cc88c5ccdcaeae8ce2883e81c8",
+          "commit": "6ea51648af6514a64e4c131c75d55ddd526a3a5a66b9aced19e6e6cbaaada296",
+          "tree": "f90132ccc0a844a882158833a66f865cc404e487848866f637274dcb8764fe61"
+        },
+        "v2": {
+          "object": "35ec7853d3700c41558e0376cd0ac9d06fd961f520a0ebeb706269e632977c35",
+          "commit": "35ec7853d3700c41558e0376cd0ac9d06fd961f520a0ebeb706269e632977c35",
+          "tree": "a53cdf1052273b73ea128bef0914c0a8ac516bf93c5f9afc5f85b63d886801f8"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "signed-in",
+        "variant": "base",
+        "v1": {
+          "object": "80f21574798c8e9ccac662f250d9317c533e8aa1ddf43d1dff8a6eab9cfd13f1",
+          "commit": "95a215346a5857678457f03da3a56336da41cfee8746bb5406d24b5fc9f769a0",
+          "tree": "4430c65537646ad0d5f00da35dcedb1fe0ff8b94e1d4dbf220a68644adbf53ce"
+        },
+        "v2": {
+          "object": "159926b2ad5e2962bdd29b1d4f54cdbe217a5de2df5f2e02a4a7a28c70dca180",
+          "commit": "159926b2ad5e2962bdd29b1d4f54cdbe217a5de2df5f2e02a4a7a28c70dca180",
+          "tree": "d7e4577ed8c2dc3f168f975c5617b24abf15fcbce2a30c8ff95318a4933f0302"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "signed-in",
+        "variant": "pair",
+        "v1": {
+          "object": "bbf73e27194f9bbf7b864501c85768e7839a8e98ff633cb32a7200e9471be1bf",
+          "commit": "46cc8fd1feb082059c529aeb9a7a036a4619b86fa14ffbf61d6ca46fbb46a655",
+          "tree": "8395bcb8e4a5d63b4499e5a085d99eed9ff806a4ce40d6c6cf6137292a0591be"
+        },
+        "v2": {
+          "object": "b5676c463304b8a3b93c78d86aac59df379a4f677c72a13a83cd59332b4d88f2",
+          "commit": "b5676c463304b8a3b93c78d86aac59df379a4f677c72a13a83cd59332b4d88f2",
+          "tree": "d7d053da9c5fc5132802ff4a0fd7bb7bec804d86b23a43f22f7d8d6dafeeeac2"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "licensed",
+        "variant": "base",
+        "v1": {
+          "object": "ff219eaeb2ecf5ef42875e4c1a614c0462957d25b973a832c93e2b25a3daab65",
+          "commit": "cd6ca85cc3e7e28f799b051ace0c3b82c065f83f088ae0a89cad95efe2e83792",
+          "tree": "adcb52e8534f97bdc1cba34251c1641575028a905aee2c00391912fad2df6237"
+        },
+        "v2": {
+          "object": "bfed01e12ff53ad97eae099e04c8985e8c40944f59b4faefd414a48a34f015df",
+          "commit": "bfed01e12ff53ad97eae099e04c8985e8c40944f59b4faefd414a48a34f015df",
+          "tree": "acb0c2045773b867063191a3e61c46870777ac0bd3a5b415d6bb600d81f55fd3"
+        }
+      },
+      {
+        "collection": "east",
+        "audience": "licensed",
+        "variant": "pair",
+        "v1": {
+          "object": "19c74c43560345ab65bd22a6c1d97b12573d0357093f3a7d5a24b18038ca759a",
+          "commit": "f36a4d30256b875b2693401f19a3aef4477623180fbfe3b9acd043e090e75fe9",
+          "tree": "06e89e46d39678b08498c57aa0674e0989af84f3c9de558a291d3efd797cfe9b"
+        },
+        "v2": {
+          "object": "62f6fe947e8c4cbc105b9469f090b4aadc4bfbe6e0221547151a7d70a6839888",
+          "commit": "62f6fe947e8c4cbc105b9469f090b4aadc4bfbe6e0221547151a7d70a6839888",
+          "tree": "36a1af31b96d2a02cae41e208fabc44384916ac6e628e4b6c56df2b4b22cd572"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "public",
+        "variant": "base",
+        "v1": {
+          "object": "98c6af42df51b816096474ed2cb4f15437f54debbaf7e9d66d12fda00823a9b8",
+          "commit": "d8b8c2d5bf79d8fcdb2f8ace8e3ebbdccd3cfaa277060261f7f44b7eb8775f90",
+          "tree": "f1fd8f57d0600cc851a32a65df6b976aed65464135a44bfbfed60f626059358a"
+        },
+        "v2": {
+          "object": "1f3575a5a5f3751cea45145cd45d06d4e81a482675bbbb41f22ae4725d8a37de",
+          "commit": "1f3575a5a5f3751cea45145cd45d06d4e81a482675bbbb41f22ae4725d8a37de",
+          "tree": "7d4b5277c64a95e178eb0204f9f972b6dda6f16c943f37d48c582c07717fae50"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "public",
+        "variant": "pair",
+        "v1": {
+          "object": "6e0a068e0efb65a747212f4805c2ca1dbcd1995d9fa858c44d3f14b8f5e2cf04",
+          "commit": "fa2fee6653684c73f5f6cc98713d15a4d6709a055e91a4a79e6c8e6bbfdf4964",
+          "tree": "0520cf9633044959708ed9995aaa90e94cbb014a4c6fdbf9de74d4a133077860"
+        },
+        "v2": {
+          "object": "669b0756a13ada3c26f249397b49abba0c2c81d91d2c6b852529a6018c2e5697",
+          "commit": "669b0756a13ada3c26f249397b49abba0c2c81d91d2c6b852529a6018c2e5697",
+          "tree": "c6292f99acf6d13cd6c2700a00713b7f864a4ab14f72395cefb8bf7776e52d5a"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "signed-in",
+        "variant": "base",
+        "v1": {
+          "object": "97964c461a3b0ed1e6915f39ca5f74886ea1f9ad3455eea24f9662c2c58cb1f3",
+          "commit": "e253f7d5ed0a2747510910cafd4acd4d2dba282abf4a4ca8607d43c1bab0343c",
+          "tree": "aa8b205f5a3db826a5a6bc24b2b03caaf3084387b07bb5ebee04dbb58b0dea2d"
+        },
+        "v2": {
+          "object": "ebe3e9b219e1320e0884dac5325c08bdcf58d532ba3fff034a3036b3e5bf4d09",
+          "commit": "ebe3e9b219e1320e0884dac5325c08bdcf58d532ba3fff034a3036b3e5bf4d09",
+          "tree": "a28c9c20f394b90264193f2b4885b6b19962e69c28086e55ecc8c71866b7d031"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "signed-in",
+        "variant": "pair",
+        "v1": {
+          "object": "73f1c66c97de58ba714bfe08580739af91f2ba9d58a89762c79f1d2de92e6cd6",
+          "commit": "1ed122c6391a3125d3261b2633daa47346bf517d342aeed15b834c52785026f8",
+          "tree": "7ce700d6e42cd0aefa6d21da4c72e5b68d761dc27aa5dc77aa7fab614de76b27"
+        },
+        "v2": {
+          "object": "f85b853261548296e81a9066960fab860df547267e2a86a3ebb88361b7df5ddb",
+          "commit": "f85b853261548296e81a9066960fab860df547267e2a86a3ebb88361b7df5ddb",
+          "tree": "594aa0582a9494db8bc11448335baac6a63e201fb57fbd29ba8ef95241dd18a1"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "licensed",
+        "variant": "base",
+        "v1": {
+          "object": "52b7280c57108a2e265dd269f6f11a1d9a69408a53adf6adb5082a27a43c5f9f",
+          "commit": "4331602d7a1e7072294e96af89c1cc9da0ac4c50ec73f367ba67789279496a59",
+          "tree": "ff6a42bed165f4bde1f26c4e941cb5d1df74a309240ed9d18727e2e7f2435b14"
+        },
+        "v2": {
+          "object": "2b206953adc7bf41b050c369208a85af6bbffcd4d39d114384e4e192bdfc6db3",
+          "commit": "2b206953adc7bf41b050c369208a85af6bbffcd4d39d114384e4e192bdfc6db3",
+          "tree": "9a50a9cb13e03a05517066a0037d9a002f9967b10ee721175183243f90799102"
+        }
+      },
+      {
+        "collection": "west",
+        "audience": "licensed",
+        "variant": "pair",
+        "v1": {
+          "object": "3b2d41648dd840196ce443de93e4b02d5cf7ac13475106621fc304654503220e",
+          "commit": "e6d5ba69b182f42f3bef7c59f99a27e7e344a93c9ba820f4994fb02e33d4c49d",
+          "tree": "54c3006db55c066dd659feb2633f50c3dd9be5dd7f8cfbe0e2fef34f6c9a0066"
+        },
+        "v2": {
+          "object": "432195ec03a6a5dcd4487733e6c68a4750c9e625d1fb87ad4b07db7823e53cae",
+          "commit": "432195ec03a6a5dcd4487733e6c68a4750c9e625d1fb87ad4b07db7823e53cae",
+          "tree": "8f0692078720e78109f451d037888073c2f5ea6e61d35bc6a59940f24da32a5d"
+        }
+      }
+    ]
+  }
+}

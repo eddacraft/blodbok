@@ -1,0 +1,17 @@
+{
+  "obligation": "NEXT-003@1",
+  "columns": ["case", "twin", "singleChange", "phase", "reason"],
+  "controls": [
+    ["denied", "selected", "select denied instead of home", "selection", "E_POLICY"],
+    ["removed", "selected", "select removed instead of home", "selection", "E_POLICY"],
+    ["direct", "selected", "select link instead of home", "selection", "E_POLICY"],
+    ["draft", "selected", "select draft instead of home", "selection", "E_POLICY"],
+    ["missing-review", "selected", "omit review.json", "input", "E_POLICY"],
+    ["invalid-target", "selected", "directory at report destination", "destination", "E_REPORT"],
+    ["tampered", "selected", "wrong manifest decision reason", "manifest", "E_REVISION"],
+    ["mismatched-scope", "selected", "change review policy revision", "scope", "E_REVISION"],
+    ["invalid-pin", "selected", "reviewed set to HEAD", "input", "E_POLICY"],
+    ["replacement", "replacement-twin", "occupy staging slot at P3", "governed build", "E_REPLACE"],
+    ["stale", "stale-twin", "present P2 manifest for P3", "manifest", "E_REVISION"]
+  ]
+}

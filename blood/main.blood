@@ -1,0 +1,186 @@
+namespace native
+
+struct Page {
+    path: str,
+    url: str,
+    base: str,
+    title: str,
+    description: str,
+    group: str,
+    glyph: str,
+    date: str,
+    generated: bool,
+    order: u64,
+    slug: str,
+    rank: u64,
+    source: str,
+    rendered: str,
+    hidden: bool,
+    label: str,
+}
+
+fn route(path: str) -> str {
+    if path == "index.md" { return "" }
+    if path.ends_with("/index.md") { return path[0..path.len()-8].clone() }
+    if path.ends_with(".md") { return "${path[0..path.len()-3]}/" }
+    path.clone()
+}
+
+fn prefix(url: str) -> str {
+    if url.is_empty() { return "./" }
+    let out = ""
+    for j in 0u64..url.len() { if url.byte(j) == '/' { out.push("../") } }
+    out
+}
+
+fn value(meta: str, key: str, fallback: str) -> str {
+    let pending = false
+    for line in meta.lines() {
+        if pending {
+            if line.starts_with("  ") { return line.trim().clone() }
+            break
+        }
+        if line.starts_with("$key:") {
+            let v = line[key.len()+1..].trim()
+            if v.len() == 0 { pending = true; continue }
+            if v.len() >= 2 && ((v.starts_with("'") && v.ends_with("'")) || (v.starts_with("\"") && v.ends_with("\""))) { return v[1..v.len()-1].clone() }
+            return v.clone()
+        }
+    }
+    fallback.clone()
+}
+
+fn collect(root: str, folder: str, mut files: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let entries = std.sys.Fs.list("$root/$folder")?
+    for entry in entries {
+        if entry.name.starts_with(".") { continue }
+
+        let path = "$folder${entry.name}"
+        if entry.kind is .Dir { collect(root, "$path/", mut files)? }
+        else if entry.kind is .File {
+            for part in path.split("/") { if !safe(part.clone()) { fail std.sys.io(.Denied,path) } }
+            for f in files { if path.lower() == f.lower() { fail std.sys.io(.Denied,"$path and $f") } }
+            files.push(path)
+        }
+        else { fail std.sys.io(.Denied, path) }
+    }
+}
+
+fn markdown_text(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Fs.read_text(path)?.replace("\r\n","\n")
+    if text.starts_with("﻿") { return text[3..].clone() }
+    text.clone()
+}
+
+fn load(root: str, file: str, base: str, cfg: toml.Value, mut pages: Vec<Page>) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let raw = markdown_text("$root/docs/$file")?
+    let source = raw.clone()
+    let meta = ""
+    if raw.starts_with("---\n") {
+        let cut = raw.find("\n---\n") ?? fail std.sys.io(.Denied,file)
+        if cut > 3 { meta = raw[4..cut].clone() }
+        source = raw[cut+5..].clone()
+    }
+    let draft = flag(meta,"draft",file)?
+    let direct = flag(meta,"public_unlisted",file)?
+    let hidden = flag(meta,"unlisted",file)? || direct
+    if draft { return }
+    let url = route(file)
+    if url.lower().starts_with("assets/") || url.lower().starts_with("404.html/") { fail std.sys.io(.Denied,file) }
+    for p in pages {
+        if p.url.lower() == url.lower() || p.url.lower().starts_with("${url.lower()}index.html/") || url.lower().starts_with("${p.url.lower()}index.html/") {
+            fail std.sys.io(.Denied,"${p.path} and $file")
+        }
+    }
+    let input = source.trim().clone()
+    while input.starts_with("<!--") {
+        let stop = input.find("-->") ?? fail std.sys.io(.Denied,file)
+        input = input[stop+3..].trim().clone()
+    }
+    let rendered = text_quotes(alerts(md.to_html_with(guidance(input,file,false)?, md.Options { flavor: .Gfm, heading_ids: true })))
+    let title = value(meta,"title",file)
+    if rendered.starts_with("<h1 ") {
+        let end = rendered.find("</h1>") ?? fail std.sys.io(.Denied,file)
+        let start = rendered.find(">") ?? 0
+        title = value(meta,"title",plain(rendered[start+1..end].clone()).trim().clone())
+    }
+    let label = value(meta,"sidebar_label",title)
+    let group = value(meta,"group",folder(file))
+    let order = std.num.parse_u64(value(meta,"sidebar_position","999999")) ?? 999999
+    pages.push(Page { path: file.clone(), url, base: if base.is_empty() { prefix(url) } else { base.clone() }, title, label,
+        description: value(meta,"description",""), group, glyph: value(meta,"icon","book"),
+        date: value(meta,"date",""),generated:false,order, source, rendered, hidden, rank: rank(cfg,group), slug: value(meta,"slug","") })
+}
+
+fn run() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, toml.Error, mermaid.Error } {
+    let cmd = std.sys.Env.arg(0) ?? "help"
+    let version = "0.2.0-blood.dev"
+    if cmd == "--version" || cmd == "-V" {
+        std.sys.Stdio.write_out("blodbok $version\n")?
+        return
+    }
+    if cmd == "help" || cmd == "-h" || cmd == "--help" {
+        std.sys.Stdio.write_out("blodbok $version | Blood development build for public Markdown projects\n\n  blodbok init <folder>                 Create a starter project\n  blodbok demo <folder>                 Create the illustrated manual\n  blodbok check [folder] [--routes file] Validate pages, diagrams and links\n  blodbok build [folder]                Generate a static site in dist/\n  blodbok migrate <docs> <new folder>   Import Markdown from Docusaurus\n  blodbok --version                     Show the build version\n\nUse the Rust preview for live reload and governed collections.\n")?
+        return
+    }
+    // Parse the complete invocation before opening any project files.
+    let first = std.sys.Env.arg(1) ?? "."
+    let routes_only = cmd == "check" && first == "--routes"
+    let root = if routes_only { "." } else { first.clone() }
+    if root.is_empty() || root.starts_with("-") { fail std.sys.io(.Denied,"unexpected option $root") }
+    let second = std.sys.Env.arg(2)
+    let third = std.sys.Env.arg(3)
+    if std.sys.Env.arg(4) is .Some(_) { fail std.sys.io(.Denied,"unexpected argument") }
+    if cmd == "migrate" {
+        let dest = second ?? fail std.sys.io(.Denied,"missing destination")
+        if third is .Some(_) || dest.is_empty() || dest.starts_with("-") { fail std.sys.io(.Denied,"expected source and destination") }
+        migrate(root,dest)?
+        return
+    }
+    if cmd == "init" || cmd == "demo" {
+        if std.sys.Env.arg(1) is .None || second is .Some(_) { fail std.sys.io(.Denied,"expected one project folder") }
+        start(root,cmd=="demo")?
+        return
+    }
+    if cmd != "build" && cmd != "check" { fail std.sys.io(.Denied,"unsupported command '$cmd'. Run blodbok --help") }
+    let list = ""
+    if routes_only || second is .Some(_) {
+        if routes_only && third is .Some(_) { fail std.sys.io(.Denied,"unexpected argument") }
+        if !routes_only && (cmd != "check" || second != .Some("--routes")) {
+            fail std.sys.io(.Denied,"unsupported option. Governed builds require the Rust preview")
+        }
+        list = (if routes_only { second } else { third }) ?? fail std.sys.io(.Denied,"missing route list")
+        if list.is_empty() || list.starts_with("-") { fail std.sys.io(.Denied,"expected a route list file") }
+    }
+    if !(std.sys.Fs.lstat("$root/docs")?.kind is .Dir) || !(std.sys.Fs.lstat("$root/blodbok.toml")?.kind is .File) { fail std.sys.io(.Denied,root) }
+    let cfg = toml.parse(std.sys.Fs.read_text("$root/blodbok.toml")?)?
+    validate(cfg)?
+    let files = Vec.new<str>()
+    collect("$root/docs","",mut files)?
+    let pages = Vec.new<Page>()
+    for file in files {
+        if file.ends_with(".mdx") { fail std.sys.io(.Denied,"MDX is unsupported: $file") }
+        if file.ends_with(".md") { load(root,file,mount(cfg),cfg,mut pages)? }
+    }
+    let blog = feeds(cfg,mut pages)?
+    pages.sort_by(|a: Page,b: Page| -> std.Ordering {
+        if a.rank != b.rank { a.rank.cmp(b.rank) } else if a.order == b.order { a.path.cmp(b.path) } else { a.order.cmp(b.order) }
+    })
+    if pages.len() == 0 { fail std.sys.io(.Denied,root) }
+    if !list.is_empty() {
+        inventory(list,pages,cfg)?
+    }
+    publish(root,cfg,files,pages,blog,cmd=="build")?
+    std.sys.Stdio.eprintln("${pages.len()} pages in $root")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try { run()?; 0u8 } catch {
+            std.sys.IoError { kind, path } => { std.sys.Stdio.eprintln("blodbok: $path ($kind)"); 1u8 },
+            toml.Error { line, col, msg, .. } => { std.sys.Stdio.eprintln("blodbok.toml:$line:$col: $msg"); 1u8 },
+            mermaid.Error.Empty | mermaid.Error.UnsupportedDiagram { .. } | mermaid.Error.Syntax { .. } | mermaid.Error.LimitExceeded { .. } => { std.sys.Stdio.eprintln("blodbok: invalid or unsupported Mermaid"); 1u8 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("blodbok: malformed input"); 1u8 },
+        }
+    }
+}

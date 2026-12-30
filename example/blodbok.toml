@@ -1,0 +1,9 @@
+name = "blodbok"
+version = "v0.2.0-preview.3"
+theme = "light"
+groups = ["Getting started", "Writing docs", "Customisation", "Reference"]
+tabs = [
+  {label = "Documentation", page = "index.md"},
+  {label = "CLI reference", page = "cli.md"},
+  {label = "Changelog", page = "changelog.md"}
+]

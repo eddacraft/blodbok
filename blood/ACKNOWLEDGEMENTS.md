@@ -1,0 +1,5 @@
+# blodbok Blood acknowledgements
+
+The development build uses [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), its standard library and the md, html, ansi, syntax, mermaid, toml, color and xml packages. The archive includes BLOOD-LICENSE, BLOOD-THIRD-PARTY-NOTICES.md and BLOOD-UNICODE-LICENSE.txt from the pinned toolchain.
+
+The reader uses Inter. See Inter-OFL.txt for its licence. blodbok is licensed under Apache-2.0. The Rust compatibility build has its own Cargo inventory.

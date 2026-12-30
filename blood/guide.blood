@@ -1,0 +1,124 @@
+namespace native
+
+// Convert standalone directives to GFM alerts before Markdown parsing.
+// The original source remains available for the copy and view buttons.
+fn guidance(raw: str, file: str, warn: bool) -> str needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let out = ""
+    let active = false
+    let literal = false
+    let fence = ""
+    for line in raw.lines() {
+        let s = line.trim()
+        if !fence.is_empty() {
+            if s.starts_with(fence) && s[fence.len()..].trim().is_empty() { fence = "" }
+        } else if s.starts_with("~~~") || s.starts_with("```") {
+            let j = 3u64
+            while j < s.len() && s.byte(j) == s.byte(0) { j += 1 }
+            fence = s[0..j].clone()
+        } else if line.starts_with(":::") {
+            if literal && s == ":::" { literal = false; out.push("$line\n"); continue }
+            if active && s == ":::" { active = false; out.push("\n"); continue }
+            if s.starts_with("::::") || active { fail std.sys.io(.Denied,"$file: nested admonitions") }
+            let i = 3u64
+            while i < s.len() && s.byte(i) >= 'a' && s.byte(i) <= 'z' { i += 1 }
+            let kind = match s[3..i] {
+                "note" => "NOTE",
+                "tip" | "success" => "TIP",
+                "danger" => "CAUTION",
+                "caution" | "warning" => "WARNING",
+                "important" | "info" => "IMPORTANT",
+                _ => "",
+            }
+            if warn && kind.is_empty() && i>3 { std.sys.Stdio.eprintln("$file: unknown directive kind '${s[3..i]}'") }
+            if !kind.is_empty() {
+                let title = s[i..].trim().clone()
+                if title.starts_with("[") {
+                    let stop = bracket(title) ?? fail std.sys.io(.Denied,"$file: unclosed admonition title")
+                    let tail = title[stop+1..].trim()
+                    if !tail.is_empty() && !attributes(tail.clone()) {
+                        if warn { std.sys.Stdio.eprintln("$file: unexpected text after bracketed title") }
+                        literal = true
+                        let escaped = line.replace("\\","\\\\").replace("[","\\[").replace("]","\\]").replace("`","\\`").replace("*","\\*").replace("_","\\_").replace(":","\\:")
+                        out.push("$escaped\n")
+                        continue
+                    }
+                    title = title[1..stop].clone()
+                }
+                active = true
+                out.push("\n> [!$kind]\n")
+                if !title.is_empty() { out.push("> **$title**\n>\n") }
+                continue
+            }
+        } else if s.lower().contains("](javascript:") { fail std.sys.io(.Denied,"$file: invalid URL") }
+        if active { out.push("> ") }
+        out.push("$line\n")
+    }
+    if active || literal { fail std.sys.io(.Denied,"$file: unclosed admonition") }
+    out
+}
+
+fn alerts(raw: str) -> str {
+    let out = raw.clone()
+    if raw.contains("<blockquote>") {
+        let known: Vec<str> = ["NOTE","TIP","IMPORTANT","CAUTION","WARNING"]
+        for kind in known {
+            out = out.replace("<blockquote>\n<p>[!$kind]\n","<blockquote class=\"markdown-alert-${kind.lower()}\">\n<p>")
+        }
+    }
+    out
+}
+
+fn bracket(s: str) -> u64 fails { std.NotFound } {
+    let i = 0u64
+    let depth = 0u64
+    let quote = 0u8
+    let code = 0u64
+    while i < s.len() {
+        let c = s.byte(i)
+        if c == 96u8 {
+            let n = i+1
+            while n < s.len() && s.byte(n)==96u8 { n+=1 }
+            if code == 0 { code = n-i } else if n-i==code { code = 0 }
+            i = n
+            continue
+        }
+        if code == 0 {
+            if c == '\\' { i+=2; continue }
+            if quote != 0 { if c==quote { quote=0 } }
+            else if c=='"' { quote=c }
+            else if c=='[' { depth+=1 }
+            else if c==']' { depth-=1; if depth==0 { return i } }
+        }
+        i+=1
+    }
+    fail std.NotFound {}
+}
+
+fn attributes(s: str) -> bool {
+    if !s.starts_with("{") || !s.ends_with("}") { return false }
+    let quote = 0u8
+    for i in 1u64..s.len() {
+        let b = s.byte(i)
+        if quote != 0 { if b==quote { quote = 0 } }
+        else if b=='"' || b==39u8 { quote=b }
+        else if b=='}' { return i+1==s.len() }
+    }
+    false
+}
+
+
+// Keep text quotes literal as in the control, never unescape attribute quotes.
+fn text_quotes(raw: str) -> str {
+    if !raw.contains("&quot;") { return raw.clone() }
+    let at = 0u64
+    let out = ""
+    while at < raw.len() {
+        let open = raw.find_from("<",at) ?? raw.len()
+        out.push(raw[at..open].clone().replace("&quot;","\""))
+        if open == raw.len() { break }
+        let end = raw.find_from(">",open) ?? return raw.clone()
+        out.push(raw[open..end+1])
+        at = end+1
+    }
+    out
+}

@@ -1,0 +1,81 @@
+{
+  "revision": "Lantern@1",
+  "license": "Apache-2.0",
+  "sources": {
+    "index.md": "# Lantern log\n\nThis field guide describes a fictional harbour model. Each station in the model has a tile and a lamp.\n\n![Blue and amber lamps on the model](lamps.svg)\n\n## Record a colour\n\nFind the [east station](east.md#colour-key) or the [west station](west.md#colour-key). Match the lamp to its tile, then record the tile colour in your notebook.\n\n```mermaid\nflowchart LR\nA[Find lamp] --> B[Match tile] --> C[Record colour]\n```\n",
+    "east.md": "# Station card\n\n## Colour key\n\nThe cobalt lamp pairs with the blue tile. The saffron lamp pairs with the amber tile.\n\n[Return to the model](index.md#record-a-colour)\n",
+    "lamps.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 144\" width=\"480\" height=\"144\"><title>Two model lamps</title><rect width=\"480\" height=\"144\" fill=\"#15253f\" rx=\"16\"/><path fill=\"none\" stroke=\"#9dc4dd\" stroke-width=\"6\" d=\"M140 110V68m200 42V68M90 110h100m100 0h100\"/><circle cx=\"140\" cy=\"52\" r=\"25\" fill=\"#5faaff\"/><circle cx=\"340\" cy=\"52\" r=\"25\" fill=\"#ffc653\"/></svg>\n",
+    "station.css": "@font-face{font-family:Station;src:url(\"fonts/inter.woff2\") format(\"woff2\");font-weight:100 900}\narticle{font-family:Station,sans-serif}\n"
+  },
+  "copies": {
+    "west.md": "east.md",
+    "fonts/inter.woff2": "web/inter.woff2"
+  },
+  "request": {
+    "scope": {
+      "collection": "east",
+      "audience": "public",
+      "policy": "P1",
+      "source": "S1",
+      "mount": "/manual/"
+    },
+    "records": [
+      {
+        "id": "home",
+        "path": "index.md",
+        "policy": "P1"
+      },
+      {
+        "id": "first",
+        "path": "east.md",
+        "policy": "P1"
+      },
+      {
+        "id": "second",
+        "path": "west.md",
+        "policy": "P1"
+      }
+    ],
+    "offline": true
+  },
+  "policy": {
+    "scope": {
+      "collection": "east",
+      "audience": "public",
+      "policy": "P1",
+      "source": "S1",
+      "mount": "/manual/"
+    },
+    "eligible": [
+      "home",
+      "first",
+      "second"
+    ],
+    "denied": [],
+    "enabled": [
+      "search",
+      "navigation",
+      "pager"
+    ],
+    "approvedAssets": [
+      "lamps.svg",
+      "route.svg",
+      "station.css",
+      "fonts/inter.woff2"
+    ],
+    "styles": {
+      "first": [
+        "station.css"
+      ],
+      "second": [
+        "station.css"
+      ]
+    },
+    "diagrams": {
+      "home": [
+        "route.svg"
+      ]
+    },
+    "offline": true
+  }
+}

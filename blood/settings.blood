@@ -1,0 +1,106 @@
+namespace native
+
+fn mount(cfg: toml.Value) -> str {
+    let url = cfg.get_str("url") ?? ""
+    if url.len() > 8 {
+        let offset = if url.starts_with("https://") { 8u64 } else { 7u64 }
+        let i = url.find_from("/",offset) ?? url.len()
+        if i+1 < url.len() {
+            let path = url[i..].clone()
+            return if path.ends_with("/") { path.clone() } else { "$path/" }
+        }
+    }
+    cfg.get_str("mount") ?? ""
+}
+
+fn public_url(cfg: toml.Value) -> str {
+    let url = cfg.get_str("url") ?? ""
+    if url.is_empty() { return "" }
+    let offset = if url.starts_with("https://") { 8u64 } else { 7u64 }
+    let end = url.find_from("/",offset) ?? url.len()
+    let base = mount(cfg)
+    if base.is_empty() { "${url[0..end]}/" } else { "${url[0..end]}$base" }
+}
+
+fn validate(cfg: toml.Value) fails { std.sys.IoError } {
+    // Never silently ignore a publication setting or an ill-typed option.
+    if cfg is .Table(entries) {
+        for item in entries {
+            let valid = match item.key {
+                "name" | "version" | "lang" | "theme" | "url" | "mount" | "logo" |
+                "repo" | "edit_url" | "blog" | "logout" => item.value is .Str(_),
+                "groups" | "collapsed_groups" | "styles" | "tabs" => item.value is .Array(_),
+                "redirects" => item.value is .Table(_),
+                _ => false,
+            }
+            if !valid { fail std.sys.io(.Denied,"unknown or invalid setting: ${item.key}") }
+            if item.value is .Array(values) {
+                for value in values {
+                    if item.key == "tabs" {
+                        if value.get_str("page") is .None || value.get_str("label") is .None { fail std.sys.io(.Denied,"invalid tab") }
+                    } else if !(value is .Str(_)) { fail std.sys.io(.Denied,item.key) }
+                }
+            }
+        }
+    }
+    let theme = cfg.get_str("theme") ?? "light"
+    if theme != "light" && theme != "dark" && theme != "system" { fail std.sys.io(.Denied,"theme") }
+    let url = cfg.get_str("url") ?? ""
+    let base = cfg.get_str("mount") ?? ""
+    let logout = cfg.get_str("logout") ?? ""
+    let lang = cfg.get_str("lang") ?? "en"
+    if !safe(lang) || lang.is_empty() || lang.contains(".") { fail std.sys.io(.Denied,"lang") }
+    if !url.is_empty() {
+        if (!url.starts_with("https://") && !url.starts_with("http://")) || url.contains("@") || url.contains("?") || url.contains("#") || url.contains("/..") || url.contains(" ") || url.contains("\\") { fail std.sys.io(.Denied,"url") }
+        let offset = if url.starts_with("https://") { 8u64 } else { 7u64 }
+        if url.len() <= offset || url.byte(offset)=='/' { fail std.sys.io(.Denied,"url") }
+    }
+    if !base.is_empty() && (!base.ends_with("/") || base != mount(cfg)) { fail std.sys.io(.Denied,"mount") }
+    let paths: Vec<str> = [mount(cfg),logout]
+    for path in paths {
+        if !path.is_empty() && (!path.starts_with("/") || path.contains("//") || path.contains("/.") || path.contains("\\") || path.contains("?") || path.contains("#")) { fail std.sys.io(.Denied,path) }
+    }
+    let edit = cfg.get_str("edit_url") ?? ""
+    if !edit.is_empty() {
+        if !edit.starts_with("https://github.com/") || !edit.ends_with("/") || edit.len() <= 20 { fail std.sys.io(.Denied,"edit_url") }
+        for part in edit[19..edit.len()-1].clone().split("/") {
+            if part.is_empty() || part.starts_with(".") || !safe(part.clone()) { fail std.sys.io(.Denied,"edit_url") }
+        }
+    }
+    if cfg.get_str("blog") is .Some(_) && url.is_empty() { fail std.sys.io(.Denied,"blog requires a public url") }
+    let repo = cfg.get_str("repo") ?? ""
+    if !repo.is_empty() && !repo.starts_with("https://") { fail std.sys.io(.Denied,"repo") }
+}
+
+fn start(root: str, full: bool) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if std.sys.Fs.exists(root)? && std.sys.Fs.list(root)?.len() > 0 { fail std.sys.io(.Denied,root) }
+    std.sys.Fs.make_dir_all("$root/docs")?
+    if full { demo(root)?; return }
+    emit("$root/blodbok.toml","name = \"My docs\"\ntheme = \"system\"\n")?
+    emit("$root/docs/index.md","---\nicon: book\nsidebar_position: 1\n---\n# Welcome\n\nThis is your new documentation site. Edit this page in `docs/index.md`.\n\n## Next steps\n\nRead [the guide](guide.md) or add another Markdown file to the docs directory.\n")?
+    emit("$root/docs/guide.md","---\nicon: compass\n---\n# First guide\n\n## Preview locally\n\n```sh\nblodbok check\n```\n\n## Build the site\n\n```sh\nblodbok build\n```\n\nPublish the contents of `dist/` on a static host.\n")?
+}
+
+fn require_asset(files: Vec<str>, path: str) fails { std.sys.IoError } {
+    for file in files { if file == path && media(file) { return } }
+    fail std.sys.io(.Denied,"missing theme asset: $path")
+}
+
+fn validate_assets(cfg: toml.Value, files: Vec<str>) fails { std.sys.IoError } {
+    let logo = cfg.get_str("logo") ?? ""
+    if !logo.is_empty() {
+        let ext = logo.lower()
+        if ext.ends_with(".css") || ext.ends_with(".woff") || ext.ends_with(".woff2") || ext.ends_with(".txt") {
+            fail std.sys.io(.Denied,"logo must be an image")
+        }
+        require_asset(files,logo)?
+    }
+    if cfg.get_array("styles") is .Some(styles) {
+        for entry in styles {
+            if entry is .Str(path) {
+                if !path.lower().ends_with(".css") { fail std.sys.io(.Denied,"styles must reference CSS") }
+                require_asset(files,path)?
+            }
+        }
+    }
+}

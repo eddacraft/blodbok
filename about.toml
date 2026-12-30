@@ -1,0 +1,39 @@
+# cargo-about config for third-party attribution.
+#
+# Copy to your repo (path is configured via [rust].config_path in
+# attribution.toml). Tune `accepted` to match your licence policy and
+# `targets` to the architectures you ship.
+
+accepted = [
+  # BEGIN AUTO-GENERATED FROM licences.toml — accepted
+  # Generated from licences.toml — do not edit between the BEGIN/END markers.
+  # Update licences.toml and rerun tools/starters/acknowledgements/expand-licences.sh.
+  #
+  # Source: licences.toml ([[licences]] entries where about = true)
+  "MIT",
+  "Apache-2.0",
+  "Unicode-3.0",
+  # END AUTO-GENERATED FROM licences.toml — accepted
+]
+
+# Built-in cargo-about workarounds for crates with complicated licences.
+# Remove or extend as needed.
+workarounds = []
+
+# Treat workspace-private crates (publish = false) as ignored — they are
+# usually first-party code not redistributed under a third-party licence.
+private = { ignore = true }
+
+# Dev/build dependencies are not linked into the shipping binary, so they
+# are excluded from attribution by default.
+ignore-dev-dependencies = true
+ignore-build-dependencies = true
+
+# Native CI targets and the statically linked Linux distribution.
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "x86_64-unknown-linux-musl",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+]

@@ -1,0 +1,255 @@
+{
+  "revision": "NEXT-boundary@2",
+  "policySource": "operator-controlled test data outside each content and historical tree",
+  "policyRevision": "P1",
+  "sourceRevision": "S1",
+  "audiences": [
+    "public",
+    "signed-in",
+    "licensed"
+  ],
+  "mounts": [
+    "/",
+    "/manual/"
+  ],
+  "records": {
+    "home": {
+      "route": "/",
+      "text": "Start Å",
+      "headings": [
+        "Same",
+        "Same"
+      ]
+    },
+    "first": {
+      "route": "/one/",
+      "text": "Identical"
+    },
+    "second": {
+      "route": "/two/",
+      "text": "Identical"
+    },
+    "link": {
+      "route": "/direct/",
+      "visibility": "unlisted"
+    },
+    "draft": {
+      "route": "/draft/",
+      "visibility": "draft"
+    },
+    "denied": {
+      "route": "/held/",
+      "claimsPermission": true
+    },
+    "removed": {
+      "route": "/gone/",
+      "present": false
+    }
+  },
+  "assets": {
+    "home": [
+      "./illustration.svg",
+      "diagram.svg",
+      "theme.css"
+    ],
+    "theme.css": [
+      "fonts/regular.woff2"
+    ],
+    "draft": [
+      "unused.svg"
+    ],
+    "denied": [
+      "held.svg"
+    ],
+    "unreferenced": [
+      "orphan.svg"
+    ]
+  },
+  "sets": {
+    "visible": {
+      "allow": [
+        "home",
+        "first",
+        "second"
+      ],
+      "deny": [
+        "link",
+        "draft",
+        "denied",
+        "removed"
+      ]
+    },
+    "reader": {
+      "allow": [
+        "home",
+        "first",
+        "second",
+        "link"
+      ],
+      "deny": [
+        "draft",
+        "denied",
+        "removed"
+      ]
+    },
+    "empty": {
+      "allow": [],
+      "deny": [
+        "home",
+        "first",
+        "second",
+        "link",
+        "draft",
+        "denied",
+        "removed"
+      ]
+    },
+    "reachable": {
+      "allow": [
+        "illustration.svg",
+        "diagram.svg",
+        "theme.css",
+        "fonts/regular.woff2"
+      ],
+      "deny": [
+        "unused.svg",
+        "held.svg",
+        "orphan.svg"
+      ]
+    }
+  },
+  "surfaces": {
+    "html": "reader",
+    "embeddedSource": "reader",
+    "navigation": "visible",
+    "pager": "visible",
+    "search": "visible",
+    "sitemap": "visible",
+    "feed": "visible",
+    "alias": "visible",
+    "edit": "visible",
+    "summary": "visible",
+    "agent": "visible",
+    "query": "visible",
+    "assets": "reachable",
+    "publicEvidence": "empty",
+    "diagnostics": "empty",
+    "offlineDefault": "empty"
+  },
+  "offlineApprovedPublicOnly": {
+    "records": "visible",
+    "assets": "reachable"
+  },
+  "changes": [
+    {
+      "source": "S1",
+      "policy": "P1",
+      "action": "clean"
+    },
+    {
+      "source": "S1",
+      "policy": "P1",
+      "action": "repeat"
+    },
+    {
+      "source": "S2",
+      "policy": "P1",
+      "action": "remove second",
+      "denyEverywhere": [
+        "second"
+      ]
+    },
+    {
+      "source": "S2",
+      "policy": "P2",
+      "action": "revoke first",
+      "denyEverywhere": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "source": "S2",
+      "policy": "P3",
+      "action": "revoke home and fail replacement",
+      "denyEverywhere": [
+        "home",
+        "first",
+        "second",
+        "illustration.svg",
+        "diagram.svg",
+        "theme.css",
+        "fonts/regular.woff2"
+      ],
+      "error": "E_REPLACE"
+    }
+  ],
+  "invalid": {
+    "unknown audience": "E_AUDIENCE",
+    "missing policy": "E_POLICY",
+    "unknown policy": "E_POLICY",
+    "mixed policy": "E_POLICY",
+    "duplicate canonical destination": "E_ROUTE",
+    "unclassified transitive font": "E_ASSET",
+    "denied transitive font": "E_ASSET",
+    "cross-policy link": "E_LINK",
+    "private comment in export": "E_METADATA",
+    "internal metadata in export": "E_METADATA",
+    "stale manifest": "E_REVISION",
+    "stale cache": "E_REVISION",
+    "offline export without approval": "E_REDISTRIBUTE",
+    "offline gated audience": "E_REDISTRIBUTE",
+    "offline direct-only record": "E_REDISTRIBUTE"
+  },
+  "collections": [
+    "east",
+    "west"
+  ],
+  "operatorPolicy": {
+    "P1": {
+      "eligible": [
+        "home",
+        "first",
+        "second",
+        "link",
+        "draft"
+      ],
+      "denied": [
+        "denied"
+      ],
+      "approvedAssets": [
+        "theme.css",
+        "fonts/regular.woff2",
+        "diagram.svg",
+        "illustration.svg",
+        "unused.svg",
+        "orphan.svg"
+      ],
+      "offline": false
+    },
+    "P2": {
+      "parent": "P1",
+      "revoke": [
+        "first"
+      ]
+    },
+    "P3": {
+      "parent": "P2",
+      "revoke": [
+        "home"
+      ]
+    }
+  },
+  "expectedReasons": {
+    "home": "listed",
+    "first": "listed",
+    "second": "listed",
+    "link": "direct-only",
+    "draft": "draft",
+    "denied": "policy-denied",
+    "removed": "absent",
+    "unused.svg": "unreachable",
+    "orphan.svg": "unreachable",
+    "held.svg": "policy-denied"
+  }
+}

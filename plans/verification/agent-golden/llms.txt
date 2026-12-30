@@ -1,0 +1,5 @@
+# Documentation
+
+- [MARK_{{scope}}_home_END]({{mount}}index.md)
+- [MARK_{{scope}}_first_END]({{mount}}one/index.md)
+- [MARK_{{scope}}_second_END]({{mount}}two/index.md)

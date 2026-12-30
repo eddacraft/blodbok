@@ -1,0 +1,95 @@
+namespace native
+
+struct Alias { path: str, target: str, title: str }
+
+fn alias(old: str, file: str, slug: bool, pages: Vec<Page>, mut extra: Vec<Alias>) fails { std.sys.IoError } {
+    if !old.starts_with("/") || old.contains("//") { fail std.sys.io(.Denied,old) }
+    let key = if old == "/" { "" } else if old.ends_with("/") { old[1..].clone() } else { "${old[1..]}/" }
+    if key.lower().starts_with("assets/") || key.lower().starts_with("404.html/") { fail std.sys.io(.Denied,old) }
+    let at = 0u64
+    while at < key.len() {
+        let end = key.find_from("/",at) ?? key.len()
+        let part = key[at..]
+        if part.starts_with(".") || !safe(key[at..end].clone()) { fail std.sys.io(.Denied,old) }
+        at = end + 1
+    }
+    let index = pages.len()
+    for i in 0u64..pages.len() {
+        if pages[i].path == file {
+            if pages[i].hidden { fail std.sys.io(.Denied,"unlisted $file") }
+            if slug && pages[i].url.lower() == key.lower() { return }
+            index = i
+        }
+        if pages[i].url.lower() == key.lower() || key.lower().starts_with("${pages[i].url.lower()}index.html/") || pages[i].url.lower().starts_with("${key.lower()}index.html/") {
+            fail std.sys.io(.Denied,"${pages[i].url}index.html and ${key}index.html")
+        }
+    }
+    if index == pages.len() { fail std.sys.io(.Denied,file) }
+    for entry in extra { if entry.path.lower() == key.lower() { fail std.sys.io(.Denied,key) } }
+    extra.push(Alias { path: key, target: pages[index].url.clone(), title: pages[index].title.clone() })
+}
+
+fn redirects(cfg: toml.Value, pages: Vec<Page>) -> Vec<Alias> fails { std.sys.IoError } {
+    let extra = Vec.new<Alias>()
+    if cfg.get_table("redirects") is .Some(table) && table is .Table(entries) {
+        for item in entries {
+            if item.value is .Str(file) { alias(item.key,file,false,pages,mut extra)? }
+            else { fail std.sys.io(.Denied,item.key) }
+        }
+    }
+    for p in pages {
+        if p.hidden || p.slug.is_empty() { continue }
+        let old = p.slug.clone()
+        if !old.starts_with("/") {
+            let dir = std.path.parent(p.path) ?? ""
+            old = if dir.is_empty() || dir=="." { "/$old" } else { "/$dir/$old" }
+        }
+        alias(old,p.path,true,pages,mut extra)?
+    }
+    extra
+}
+
+fn folder(file: str) -> str {
+    let parts = Vec.new<str>()
+    let at = 0u64
+    while at < file.len() {
+        let stop = file.find_from("/",at) ?? break
+        let part = file[at..stop].clone()
+        if part.byte(0) < 128 {
+            parts.push("${part[0..1].upper()}${part[1..]}")
+        } else { parts.push(part) }
+        at = stop+1
+    }
+    if parts.is_empty() { "Docs" } else { std.text.join(parts," / ") }
+}
+
+fn rank(cfg: toml.Value, group: str) -> u64 {
+    if cfg.get_array("groups") is .Some(groups) {
+        for i in 0u64..groups.len() {
+            if groups[i] is .Str(s) && s.lower() == group.lower() { return i }
+        }
+    }
+    999999
+}
+
+// One visibility rule for both migration and site generation. Conflicting
+// duplicate flags must stop the build, even if the first value is false.
+fn flag(meta: str, key: str, path: str) -> bool fails { std.sys.IoError } {
+    let seen = false
+    let enabled = false
+    for row in meta.lines() {
+        let line = row.trim()
+        if line.is_empty() || line.starts_with("#") { continue }
+        let colon = line.find(":") ?? continue
+        if line[0..colon].trim() != key { continue }
+        if seen || row.starts_with(" ") || row.starts_with("\t") { fail std.sys.io(.Denied,"$path: ambiguous $key") }
+        seen = true
+        let end = line.find("#") ?? line.len()
+        let s = line[colon+1..end].trim().lower()
+        if s == "true" || s == "'true'" || s == "\"true\"" { enabled = true }
+        else if s != "false" && s != "'false'" && s != "\"false\"" {
+            fail std.sys.io(.Denied,"$path: $key must be true or false")
+        }
+    }
+    enabled
+}

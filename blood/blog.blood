@@ -1,0 +1,57 @@
+namespace native
+
+fn pubdate(date: str) -> str fails { std.sys.IoError } {
+    if date.len()!=10 || date.byte(4)!='-' || date.byte(7)!='-' { fail std.sys.io(.Denied,date) }
+    for i in 0u64..10u64 {
+        if i!=4 && i!=7 && (date.byte(i)<'0' || date.byte(i)>'9') { fail std.sys.io(.Denied,date) }
+    }
+    let year = std.num.parse_u64(date[0..4].clone()) ?? 0
+    let m = std.num.parse_u64(date[5..7].clone()) ?? 0
+    let d = std.num.parse_u64(date[8..].clone()) ?? 0
+    let feb = if year%4==0 && (year%100!=0 || year%400==0) { 29u64 } else { 28u64 }
+    let lengths: Vec<u64> = [31,feb,31,30,31,30,31,31,30,31,30,31]
+    if year==0 || m==0 || m>12 || d==0 || d>lengths[m-1] { fail std.sys.io(.Denied,date) }
+    let months: Vec<str> = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+    let days: Vec<str> = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+    let y = year-1
+    let n = y + y/4 - y/100 + y/400 + d
+    for i in 0u64..(m-1) { n+=lengths[i] }
+    "${days[n%7]}, ${date[8..]} ${months[m-1]} ${date[0..4]} 00:00:00 GMT"
+}
+
+fn feeds(cfg: toml.Value, mut pages: Vec<Page>) -> Vec<str> fails { std.sys.IoError } {
+    let name = cfg.get_str("blog") ?? return []
+    if !safe(name) || name.starts_with(".") || name.lower()=="assets" { fail std.sys.io(.Denied,name) }
+    let root = "$name/"
+    let posts = Vec.new<Page>()
+    for p in pages {
+        if p.url.lower()==root.lower() { fail std.sys.io(.Denied,p.path) }
+        if !p.hidden && p.path.starts_with(root) { posts.push(p.clone()) }
+    }
+    if posts.len()==0 { fail std.sys.io(.Denied,name) }
+    posts.sort_by(|a: Page,b: Page| -> std.Ordering {
+        if a.date == b.date { a.path.cmp(b.path) } else { b.date.cmp(a.date) }
+    })
+    let base = public_url(cfg)
+    let site = html.escape_text(cfg.get_str("name") ?? "Documentation")
+    let url = html.escape_attr("$base$root")
+    let rss = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>$site</title><link>$url</link><description>$site updates</description>"
+    let atom = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>$site</title><id>$url</id><link href=\"$url\"/><link rel=\"self\" href=\"${url}atom.xml\"/><author><name>$site</name></author><updated>${posts[0].date}T00:00:00Z</updated>"
+    let body = "# Blog\n\n"
+    for p in posts {
+        let when = pubdate(p.date)?
+        let title = html.escape_text(p.title)
+        let desc = if p.description.is_empty() { title.clone() } else { html.escape_text(p.description) }
+        let link = html.escape_attr("$base${p.url}")
+        rss.push("<item><title>$title</title><link>$link</link><guid>$link</guid><pubDate>$when</pubDate><description>$desc</description></item>")
+        atom.push("<entry><title>$title</title><id>$link</id><link href=\"$link\"/><updated>${p.date}T00:00:00Z</updated><summary>$desc</summary></entry>")
+        let label = title.replace("\\","\\\\").replace("[","\\[").replace("]","\\]").replace("*","\\*").replace("_","\\_")
+        body.push("- ${p.date} [$label](/${p.path})\n")
+    }
+    let path = "${root}index.md"
+    let rendered = md.to_html_with(body,md.Options { flavor: .Gfm, heading_ids: true })
+    pages.push(Page { path, url: root.clone(), base: if mount(cfg).is_empty() { prefix(root) } else { mount(cfg) },
+        title:"Blog",label:"Blog",description:"",group:folder(path),glyph:"book",order:0,rank:0,slug:"",source:body,rendered,hidden:false,date:"",generated:true })
+    if base.is_empty() { return [] }
+    [root,"$rss</channel></rss>","$atom</feed>"]
+}

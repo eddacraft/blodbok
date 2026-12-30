@@ -1,0 +1,31 @@
+{
+  "obligation": "NEXT-003@1",
+  "reviewedAt": 1704067200,
+  "intervalDays": 7,
+  "columns": ["case", "history", "now", "drift", "age", "current", "reportExit", "strictExit"],
+  "rows": [
+    ["clean", "equal", 1704585600, "unchanged", "within-interval", true, 0, 0],
+    ["clean", "equal", 1704671999, "unchanged", "within-interval", true, 0, 0],
+    ["due", "equal", 1704672000, "unchanged", "overdue", false, 0, 1],
+    ["due", "equal", 1704672001, "unchanged", "overdue", false, 0, 1],
+    ["edit", "modify", 1704153600, "changed", "within-interval", false, 0, 1],
+    ["rename", "rename", 1704153600, "changed", "within-interval", false, 0, 1],
+    ["rename", "delete", 1704153600, "changed", "within-interval", false, 0, 1],
+    ["unrelated", "outside", 1704153600, "unchanged", "within-interval", true, 0, 0],
+    ["both", "modify", 1704672000, "changed", "overdue", false, 0, 1],
+    ["no-history", "shallow", 1704153600, "unknown", "within-interval", false, 0, 1],
+    ["diverged", "disconnected", 1704153600, "unknown", "within-interval", false, 0, 1],
+    ["clock", "equal", 1704067199, "unchanged", "unknown", false, 0, 1],
+    ["clock", "equal", null, "unchanged", "unknown", false, 0, 1],
+    ["report", "restricted", 1704153600, "unchanged", "within-interval", true, 0, 0],
+    ["no-interval", "disabled-age", null, "unchanged", "no-interval", true, 0, 0],
+    ["changed-clock", "modify", null, "changed", "unknown", false, 0, 1]
+  ],
+  "steps": [
+    ["S1", "P1", ["first", "home", "second"]],
+    ["S1", "P1", ["first", "home", "second"]],
+    ["S2", "P1", ["first", "home"]],
+    ["S2", "P2", ["home"]],
+    ["S2", "P3", []]
+  ]
+}

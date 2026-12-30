@@ -1,0 +1,51 @@
+{
+  "fixture": "NEXT-006@1",
+  "scope": "Bind independently for each collection, audience, mount, object format and variant in version-locks.json",
+  "default": "v2",
+  "origin": "https://docs.example.org",
+  "aliases": {"home": "/old-home/", "first": "/old-first/", "second": "/old-second/", "link": "/old-link/", "draft": "/old-draft/", "denied": "/old-denied/", "removed": "/old-removed/"},
+  "enabled": ["html", "embeddedSource", "navigation", "pager", "search", "sitemap", "feed", "alias", "summary", "agent"],
+  "pages": {
+    "home": ["index.md", "index.md"],
+    "first": ["one.md", "moved.md"],
+    "second": ["two.md", null],
+    "link": ["direct.md", "direct.md"],
+    "draft": ["draft.md", "draft.md"],
+    "denied": ["held.md", "held.md"],
+    "removed": [null, null]
+  },
+  "assets": {
+    "figure": ["illustration.svg", "illustration.svg"],
+    "badge": ["badge.svg", "icon.svg"],
+    "style": ["theme.css", "theme.css"],
+    "font": ["fonts/regular.woff2", "fonts/regular.woff2"],
+    "diagram": ["diagram.svg", "diagram.svg"],
+    "unused": ["unused.svg", "unused.svg"],
+    "held": ["held.svg", "held.svg"],
+    "orphan": ["orphan.svg", "orphan.svg"]
+  },
+  "historical": {
+    "H1": {"version": "v1", "grant": ["home", "first", "second", "link", "draft"], "deny": ["denied"], "absent": ["removed"], "approvedAssets": ["figure", "badge", "style", "font", "diagram", "unused", "orphan"], "deniedAssets": ["held"]},
+    "H2": {"version": "v2", "grant": ["home", "first", "link", "draft"], "deny": ["denied"], "absent": ["second", "removed"], "approvedAssets": ["figure", "badge", "style", "font", "diagram", "unused", "orphan"], "deniedAssets": ["held"]}
+  },
+  "current": {
+    "S1/P1": {"grant": ["home", "first", "second", "link", "draft"], "deny": ["denied"], "absent": ["removed"]},
+    "S2/P1": {"grant": ["home", "first", "link", "draft"], "deny": ["denied"], "absent": ["second", "removed"]},
+    "S2/P2": {"grant": ["home", "link", "draft"], "deny": ["denied", "first"], "absent": ["second", "removed"]},
+    "S2/P3": {"grant": ["link", "draft"], "deny": ["denied", "first", "home"], "absent": ["second", "removed"]},
+    "S1/P4": {"grant": ["home", "second", "link", "draft"], "deny": ["denied", "first"], "absent": ["removed"]}
+  },
+  "currentAssets": {"approvedAssets": ["figure", "badge", "style", "font", "diagram", "unused", "orphan"], "deniedAssets": ["held"]},
+  "controls": {
+    "base": "S1/P1",
+    "P5": {"moveApprovedAssetToDenied": "badge"},
+    "P6": {"disableSurface": "agent"},
+    "H1-A": {"from": "H1", "moveApprovedAssetToDenied": "badge"},
+    "H1-B": {"from": "H1", "disableSurface": "agent"},
+    "H1-C": {"from": "H1", "moveGrantedRecordToDenied": "first"}
+  },
+  "directOnly": ["link"],
+  "draft": ["draft"],
+  "styles": {"home": ["style"]},
+  "diagrams": {"home": ["diagram"]}
+}

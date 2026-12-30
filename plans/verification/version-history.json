@@ -1,0 +1,28 @@
+{
+  "fixture": "NEXT-006@1",
+  "identity": "Blodbok Fixture <fixture@example.invalid>",
+  "epoch": 1798329600,
+  "versions": {
+    "v1": {"timeOffset": 0, "type": "annotated", "parent": null, "heading": "Old", "first": "one.md", "second": "two.md", "badge": "badge.svg"},
+    "v2": {"timeOffset": 1, "type": "lightweight", "parent": "v1", "heading": "New", "first": "moved.md", "second": null, "badge": "icon.svg"}
+  },
+  "files": {
+    "docs/index.md": "---\ntitle: @scope@-home-@heading@\ndate: 2026-12-27\n---\nStart Å\n\n## Same\n\n## Same\n\n[Jump](#same-1)\n\n![Figure](./illustration.svg)\n\n```mermaid\nflowchart TD\nA[\"@scope@-diagram\"] --> B[End]\n```\n",
+    "docs/@first@": "---\ntitle: @scope@-first\ndate: 2026-12-27\n---\nIdentical\n\n[Back](index.md#same-1)\n@extra@",
+    "docs/@second@": "---\ntitle: @scope@-second\ndate: 2026-12-27\n---\nIdentical\n\n[Back](index.md#same-1)\n",
+    "docs/direct.md": "---\ntitle: @scope@-link\nunlisted: true\n---\n@scope@-direct\n",
+    "docs/draft.md": "---\ntitle: @scope@-draft\ndraft: true\n---\n@scope@-draft\n",
+    "docs/held.md": "---\ntitle: @scope@-denied\npermission: true\n---\n@scope@-denied\n",
+    "docs/illustration.svg": "<svg><title>@scope@-figure</title></svg>\n",
+    "docs/@badge@": "<svg><title>@scope@-unique</title></svg>\n",
+    "docs/theme.css": ":root{--id:@scope@-style}@font-face{font-family:F;src:url(\"fonts/regular.woff2\")}\n",
+    "docs/fonts/regular.woff2": "wOF2@scope@-font",
+    "docs/unused.svg": "<svg><title>@scope@-unused</title></svg>\n",
+    "docs/held.svg": "<svg><title>@scope@-held</title></svg>\n",
+    "docs/orphan.svg": "<svg><title>@scope@-orphan</title></svg>\n",
+    "blodbok.toml": "title = \"@scope@-historical\"\nbase_url = \"https://historical.invalid/\"\n",
+    "policy.json": "{\"eligible\":[\"denied\"]}\n",
+    "example.txt": "synthetic.unapproved\n"
+  },
+  "extra": {"base": "", "pair": "\n![Only](./@badge@)\n"}
+}

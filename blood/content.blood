@@ -1,0 +1,134 @@
+namespace native
+
+fn local_links(raw: str, p: Page, attr: str, pages: Vec<Page>, files: Vec<str>, aliases: Vec<Alias>) -> str fails { std.sys.IoError } {
+    let marker = " $attr=\""
+    let out = ""
+    let i = 0u64
+    while i < raw.len() {
+        let at = raw.find_from(marker,i) ?? break
+        let start = at + marker.len()
+        let end = raw.find_from("\"",start) ?? break
+        let url = raw[start..end].clone()
+        out.push(raw[i..start])
+        let hash = url.find("#") ?? url.len()
+        let file = url[0..hash]
+        let parent = std.path.parent(p.path) ?? "."
+        let dir = if parent.is_empty() { "." } else { parent.clone() }
+        if file.is_empty() || file.starts_with("https://") || file.starts_with("http://") || file.starts_with("mailto:") {
+            if file.is_empty() && hash+1 < url.len() && !p.rendered.contains(" id=\"${url[hash+1..]}\"") { fail std.sys.io(.Denied,url) }
+            out.push(url)
+        } else {
+            let path = if file.starts_with("/") { file[1..].clone() } else { std.path.normalize("$dir/$file") }
+            if path.starts_with("../") || path.starts_with("/") || path.contains(":") { fail std.sys.io(.Denied,path) }
+            let found_alias = false
+            for a in aliases {
+                if path == a.path || "$path/" == a.path {
+                    out.push("${p.base}${a.target}${url[hash..]}")
+                    found_alias = true
+                    break
+                }
+            }
+            if found_alias { i=end; continue }
+            if file.ends_with(".md") {
+                let found = false
+                for q in pages { if q.path == path && (hash+1 >= url.len() || q.rendered.contains(" id=\"${url[hash+1..]}\"")) { found = true; break } }
+                if !found { fail std.sys.io(.Denied,path) }
+                out.push("${p.base}${route(path)}${url[hash..]}")
+            } else {
+                let found = false
+                for f in files { if f == path && media(f) { found = true; break } }
+                if !found { fail std.sys.io(.Denied,path) }
+                out.push("${p.base}assets/media/$path${url[hash..]}")
+            }
+        }
+        i = end
+    }
+    out.push(raw[i..])
+    out
+}
+
+fn boxes(raw: str, base: str, source: str, mut diagrams: Vec<str>) -> str fails { std.sys.IoError } {
+    let tabs = Vec.new<str>()
+    let fence = ""
+    for line in source.lines() {
+        let s = line.trim()
+        if !fence.is_empty() {
+            if s.starts_with(fence) && s[fence.len()..].trim().is_empty() { fence = "" }
+        } else if s.starts_with("```") || s.starts_with("~~~") {
+            let j = 3u64
+            while j < s.len() && s.byte(j)==s.byte(0) { j+=1 }
+            fence = s[0..j].clone()
+            let at = s.find(" tab=") ?? s.len()
+            if at < s.len() {
+                let label = s[at+5..].trim().clone()
+                if label.len() >= 2 && label.starts_with("\"") && label.ends_with("\"") { label = label[1..label.len()-1].clone() }
+                if label.is_empty() { fail std.sys.io(.Denied,"empty tab") }
+                tabs.push(label)
+            } else { tabs.push("") }
+        }
+    }
+    let out = ""
+    let i = 0u64
+    let index = 0u64
+    while i < raw.len() {
+        let start = raw.find_from("<pre><code",i) ?? break
+        let close = raw.find_from(">",start+10) ?? break
+        let end = raw.find_from("</code></pre>",close) ?? break
+        let marker = "<pre><code class=\"language-"
+        let lang = if raw[start..close].starts_with(marker) { raw[start+marker.len()..close-1].clone() } else { "" }
+        let code = html.decode_entities(raw[close+1..end].clone())
+        let shell = lang=="sh" || lang=="bash" || lang=="console" || lang=="zsh" || lang=="shell"
+        let header: Vec<str> = ["code", "$shell", lang.clone(), icon(if shell { "terminal" } else { "code" }), icon("copy")]
+        let marked = highlight(code,lang)
+        let lines = Vec.new<str>()
+        for line in marked.lines() { lines.push(line.clone()) }
+        let block = code_box(header,lines)
+        out.push(raw[i..start])
+        if lang == "mermaid" {
+            let count = 0u64
+            for _ in code.lines() { count += 1 }
+            if code.len() > 16384 || count > 300 { fail std.sys.io(.Denied,"diagram too large") }
+            let n = 0u64
+            while n < diagrams.len() && diagrams[n] != code { n += 1 }
+            if n == diagrams.len() { diagrams.push(code.clone()) }
+            out.push("<figure class=\"diagram\"><img src=\"${base}assets/diagram-$n.svg\" alt=\"Diagram\"><details><summary>Mermaid source</summary>$block</details></figure>")
+        } else if index < tabs.len() && !tabs[index].is_empty() {
+            out.push("<div class=\"code-choice\" data-tab=\"${html.escape_attr(tabs[index])}\">$block</div>")
+        } else { out.push(block) }
+        index += 1
+        i = end + 13
+    }
+    out.push(raw[i..])
+    out
+}
+
+fn sections(p: Page, mut fields: Vec<Vec<str>>, mut rows: Vec<str>) {
+    let raw = p.rendered
+    let pos = if raw.starts_with("<h1 ") { (raw.find("</h1>") ?? 0) + 5 } else { 0u64 }
+    let label = ""
+    let url = p.url.clone()
+    let level = "0"
+    let anchor = fields[0][8].clone()
+    while pos <= raw.len() {
+        let next = raw.find_from("<h",pos) ?? raw.len()
+        while next < raw.len() && !(raw.byte(next+2) >= '1' && raw.byte(next+2) <= '3') {
+            next = raw.find_from("<h",next+2) ?? raw.len()
+        }
+        fields.push(["toc", level.clone(), html.escape_attr(anchor), if level == "0" { "Overview" } else { html.escape_text(label) }])
+        if !p.hidden {
+            let clean = plain(raw[pos..next].clone())
+            let words = Vec.new<str>()
+            for word in std.text.split_whitespace("$label $clean") { words.push(word.clone()) }
+            let row: Vec<str> = [url.clone(),p.title.clone(),label.clone(),std.text.join(words," "),p.group.clone()]
+            rows.push(std.json.encode(row))
+        }
+        if next == raw.len() { break }
+        let stop = raw.find_from("\">",next) ?? break
+        let close = raw.find_from("</h",stop) ?? break
+        anchor = raw[next+8..stop].clone()
+        level = raw[next+2..next+3].clone()
+        label = plain(raw[stop+2..close].clone()).trim().clone()
+        url = "${p.url}#$anchor"
+        pos = close + 5
+    }
+}

@@ -1,0 +1,132 @@
+fn document(fields: Vec<Vec<str>>) -> str {
+    let h = fields[0]
+    let icons = fields[1]
+    let lang = h[0]
+    let mode = h[1]
+    let base = h[2]
+    let live = if h[3].is_empty() { "" } else { " data-live=\"${h[3]}\"" }
+    let title = h[4]
+    let name = h[5]
+    let description = h[6]
+    let group = h[7]
+    let title_id = h[8]
+    let logo = if h[9].is_empty() { "mark.svg" } else { "media/${h[9]}" }
+    let version = if h[10].is_empty() { "" } else { "<span class=\"version\">${h[10]}</span>" }
+    let mark = "<img src=\"${base}assets/$logo\" width=\"36\" height=\"32\" alt=\"\">$name"
+    let brand = if h[11] == "true" { "<a class=\"brand\" href=\"$base\">$mark</a>$version" } else { "<span class=\"brand\">$mark</span>$version" }
+    let repo = if h[12].is_empty() { "" } else { "<a class=\"repo\" href=\"${h[12]}\">Repository${icons[10]}</a>" }
+    let logout = if h[13].is_empty() { "" } else { "<form method=\"post\" action=\"${h[13]}\"><button type=\"submit\">Sign out</button></form>" }
+    let robots = if h[14] == "true" { "<meta name=\"robots\" content=\"noindex\">" } else { "" }
+    let version_switch = h[16]
+    let body = h[17].clone()
+    let menu = icons[0]
+    let search = icons[1]
+    let sun = icons[2]
+    let moon = icons[3]
+    let list = icons[4]
+    let link = icons[5]
+    let close = icons[6]
+    let print = icons[7]
+    let code = icons[8]
+    let find = if h[15] == "true" { "<button class=\"find\" aria-label=\"Search docs\">$search<span>Search docs…</span><kbd>Ctrl K</kbd></button>" } else { "" }
+    let styles = ""
+    let canonical = ""
+    let nav = Vec.new<Vec<str>>()
+    let tabs = ""
+    let pager = ""
+    let toc = ""
+    let source = ""
+    let copy = ""
+    let view = ""
+    for i in 2u64..fields.len() {
+        let row = fields[i]
+        match row[0] {
+            "canonical" => canonical = "<link rel=\"canonical\" href=\"${row[1]}${row[2]}\">",
+            "style" => styles.push("<link rel=\"stylesheet\" href=\"${base}assets/media/${row[1]}\">"),
+            "nav" => nav.push(row.clone()),
+            "tab" => {
+                let selected = if row[1] == "true" { " class=\"selected\"" } else { "" }
+                tabs.push("<a$selected href=\"$base${row[2]}\">${row[3]}</a>")
+            }
+            "pager" => pager.push("<a rel=\"${row[1]}\" href=\"$base${row[2]}\">${row[3]}<span><small>${row[4]}</small>${row[5]}</span></a>"),
+            "toc" => toc.push("<a href=\"#${row[2]}\" class=\"level${row[1]}\">${row[3]}</a>"),
+            "edit" => body.push("<p class=\"edit-page\"><a href=\"${row[1]}${row[2]}\">Edit this page on GitHub</a></p>"),
+            "source" => {
+                copy = "<button id=\"bb-copy-page\" title=\"Copy as Markdown\">${icons[9]}Copy page</button>"
+                view = "<button class=\"source-view\">${code}View Markdown</button>"
+                source = "<dialog id=\"bb-source\" aria-label=\"Page Markdown\">\n  <div class=\"dialog-title\">${code}Markdown<button class=\"dismiss\" aria-label=\"Close Markdown\">${close}</button></div>\n  <pre>${row[1]}</pre>\n</dialog>"
+            }
+            _ => return "",
+        }
+    }
+    let side = sidebar(nav, base, icons[11])
+    TEMPLATE
+}
+fn code_box(h: Vec<str>, lines: Vec<str>) -> str {
+    let shell = h[1] == "true"
+    let label = if shell { "Terminal" } else if h[2].is_empty() { "Code" } else { h[2].clone() }
+    let box = "<div class=\"codebox\"><div class=\"codebar\">${h[3]}$label<button type=\"button\" class=\"copy-code\" aria-label=\"Copy code\" title=\"Copy code\">${h[4]}</button></div><pre><code>"
+    for i in 0u64..lines.len() {
+        if i > 0 { box.push("\n") }
+        if shell && !lines[i].is_empty() { box.push("<span class=\"command\">${lines[i]}</span>") }
+        else { box.push(lines[i]) }
+    }
+    box.push("</code></pre></div>")
+    box
+}
+
+fn nav_item(row: Vec<str>, base: str, label: str) -> str {
+    let current = if row[2] == "true" { " aria-current=\"page\"" } else { "" }
+    "<a href=\"$base${row[1]}\"$current>${row[3]}<span>$label</span></a>"
+}
+
+// The host supplies only visible pages and approved group paths. Keep
+// the active page within the same bounded window as the Rust reader.
+fn sidebar(rows: Vec<Vec<str>>, base: str, down: str) -> str {
+    let out = ""
+    let stack = Vec.new<str>()
+    let i = 0u64
+    while i < rows.len() {
+        let first = rows[i]
+        let depth = (first.len() - 5) / 2
+        let keep = 0u64
+        while keep < stack.len() && keep < depth && stack[keep] == first[5+keep*2] { keep += 1 }
+        while stack.len() > keep {
+            let _ = stack.pop() ?? ""
+            out.push("</details>")
+        }
+        for k in keep..depth {
+            let part = first[5+k*2]
+            stack.push(part.clone())
+            let state = first[6+k*2]
+            let opened = if state == "selected" || (rows.len() < 80 && state != "fold") { " open" } else { "" }
+            out.push("<details$opened><summary>$part$down</summary>")
+        }
+        let end = i
+        let active = false
+        let start = i
+        while end < rows.len() {
+            let row = rows[end]
+            if row.len() != first.len() { break }
+            let same = true
+            for n in 0u64..depth {
+                if row[5+2*n] != first[5+2*n] { same = false; break }
+            }
+            if !same { break }
+            if row[2] == "true" {
+                active = true
+                if end > i + 35 { start = end - 35 }
+            }
+            end += 1
+        }
+        let cap = if active || rows.len() < 160 { 80u64 } else { 8u64 }
+        let stop = if end < start + cap { end } else { start + cap }
+        if start > i { out.push(nav_item(rows[i], base, "First page")) }
+        for n in start..stop { out.push(nav_item(rows[n], base, rows[n][4])) }
+        if stop < end { out.push(nav_item(rows[stop], base, "More pages…")) }
+        i = end
+    }
+    for _ in 0u64..stack.len() { out.push("</details>") }
+    out
+}
+

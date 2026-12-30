@@ -1,0 +1,201 @@
+name: Native checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      offline_inventory:
+        description: Approved Lantern inventory SHA-256 for a private rehearsal
+        required: false
+        type: string
+      offline_revision:
+        description: Full reviewed commit for this rehearsal
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ci:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Match the Git object format before checkout
+        shell: bash
+        run: |
+          if [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "GIT_DEFAULT_HASH=sha256" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build Blood and run public CLI contracts
+        run: |
+          # Blood 0.0.26 supports Clang 16+. Use the hosted toolchain.
+          clang --version
+          test "$(clang -dumpversion | cut -d. -f1)" -ge 16
+          export BLOOD_CC="$(command -v clang)"
+          make test
+          node scripts/package.mjs --blood
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blood-dev-linux-x64
+          path: |
+            target/blood/*.tar.gz
+            target/blood/*.tar.gz.sha256
+          if-no-files-found: error
+      - name: Check Rust reference formatting
+        run: cargo fmt --check
+      - name: Check package metadata and reader scripts
+        shell: bash
+        run: |
+          cargo metadata --locked --no-deps --format-version 1 |
+            jq -e '.packages[] | select(.name == "blodbok-docs" and .license == "Apache-2.0") | .version'
+          for file in web/*.js scripts/*.mjs scripts/*.cjs; do
+            node --check "$file"
+          done
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: Build and check the example site
+        run: |
+          cargo run --locked -- check example
+          cargo run --locked -- build example
+          node scripts/check-example.mjs
+  acknowledgements:
+    name: Acknowledgements freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KIT: tools/starters/acknowledgements
+    steps:
+      - name: Match the Git object format before checkout
+        shell: bash
+        run: |
+          if [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "GIT_DEFAULT_HASH=sha256" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Check the pinned starter
+        working-directory: tools/starters/acknowledgements
+        shell: bash
+        run: |
+          # eddacraft/acknowledgements-starter v1.3.0, 1430a70d6030010724effa220a7ee8c52a167dc2
+          find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum |
+            sha256sum --check <(echo '6cda029a6500a4becafaac0e47ea1d42e4943a8cddb361bbf5af55d437c75ec5  -')
+          test "$(./generate-acknowledgements.sh --version)" = 1.3.0
+      - name: Install pinned cargo-about for this job only
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/cargo-about-0.9.3-x86_64-unknown-linux-musl.tar.gz \
+            -o cargo-about.tar.gz
+          echo '3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4  cargo-about.tar.gz' | sha256sum --check
+          mkdir -p attribution-bin
+          tar xzf cargo-about.tar.gz -C attribution-bin --strip-components=1 cargo-about-0.9.3-x86_64-unknown-linux-musl/cargo-about
+          echo "$RUNNER_TEMP/attribution-bin" >> "$GITHUB_PATH"
+      - name: Check the allow-list and generated notices
+        shell: bash
+        run: |
+          cargo fetch --locked
+          "$KIT/expand-licences.sh" --check
+          CARGO_NET_OFFLINE=true "$KIT/generate-acknowledgements.sh" --check
+          git diff --exit-code -- Cargo.lock
+  verify:
+    needs: acknowledgements
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Match the Git object format before checkout
+        shell: bash
+        run: |
+          if [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "GIT_DEFAULT_HASH=sha256" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check Blood demo on native hosts
+        if: runner.os != 'Linux'
+        run: |
+          node scripts/build.mjs && node scripts/test-blood.mjs --smoke
+      - if: runner.os != 'Linux'
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo build --locked --release
+      - run: cargo run --locked --release -- check example
+      - name: Package the Rust compatibility executable
+        run: |
+          node --version
+          node scripts/package.mjs
+      - name: Observe the private offline reader
+        if: github.event_name == 'workflow_dispatch' && (inputs.offline_inventory != '' || inputs.offline_revision != '')
+        shell: bash
+        env:
+          BLODBOK_REHEARSAL: ${{ inputs.offline_inventory }}
+          REVIEWED_REVISION: ${{ inputs.offline_revision }}
+          RUSTUP_TOOLCHAIN: 1.100.0
+        run: |
+          set -euo pipefail
+          test "$REVIEWED_REVISION" = "$GITHUB_SHA"
+          test "$REVIEWED_REVISION" = "$(git rev-parse HEAD)"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -I scripts/rehearse-offline.py
+          else
+            python3 -I scripts/rehearse-offline.py
+          fi
+      # Report a missing observation before the long Windows suite. Keep
+      # the full suite mandatory before uploading ordinary generator files.
+      - if: runner.os != 'Linux'
+        run: cargo test --locked
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blodbok-${{ matrix.os }}
+          path: |
+            release/*.tar.gz
+            release/*.tar.gz.sha256
+          if-no-files-found: error
+  draft:
+    name: Prepare Rust compatibility draft only
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [ci, acknowledgements, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: blodbok-*
+          merge-multiple: true
+          path: release
+      - name: Verify all native archives and prepare a draft
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat *.tar.gz.sha256 > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 3
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "blodbok $GITHUB_REF_NAME" --generate-notes \
+            *.tar.gz SHA256SUMS

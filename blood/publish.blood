@@ -1,0 +1,103 @@
+namespace native
+
+fn safe(name: str) -> bool {
+    for i in 0u64..name.len() {
+        let b = name.byte(i)
+        if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '-' || b == '_' || b == '.' || b >= 128) { return false }
+    }
+    !name.ends_with(".")
+}
+
+fn publish(root: str, cfg: toml.Value, files: Vec<str>, pages: Vec<Page>, blog: Vec<str>, write: bool)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, mermaid.Error } {
+    let dir = "$root/.blodbok-building"
+    let old = "$root/.blodbok-previous"
+    let target = "$root/dist"
+    let stamp = "blodbok generated output v1\n"
+    validate_assets(cfg,files)?
+    let extra = redirects(cfg,pages)?
+    let existing = std.sys.Fs.exists(target)?
+    let rows = Vec.new<str>()
+    let diagrams = Vec.new<str>()
+    let output = Vec.new<str>()
+    let owners = Vec.new<str>()
+    let home = ""
+    let has_index = false
+    let url = public_url(cfg)
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+    for i in 0u64..pages.len() {
+        let p = pages[i]
+        output.push(layout(cfg,pages,i,files,extra,mut rows,mut diagrams) catch {
+            e => fail std.sys.io(e.kind,"${p.path}: ${e.path}")
+        })
+        while owners.len() < diagrams.len() { owners.push(p.path.clone()) }
+        if p.url.is_empty() { has_index = true }
+        if !p.hidden {
+            if home.is_empty() { home = p.url.clone() }
+            xml.push("  <url><loc>${html.escape_text(url)}${p.url}</loc></url>\n")
+        }
+    }
+    let images = Vec.new<str>()
+    for source in diagrams {
+        let svg = mermaid.render_svg(source, mermaid.Style.light()) catch { _ => fail std.sys.io(.Denied,"${owners[images.len()]}: invalid Mermaid") }
+        if svg.len() > 4194304 { fail std.sys.io(.Denied,"large SVG") }
+        images.push(svg)
+    }
+    if !write { return }
+    if std.sys.Fs.exists(old)? || std.sys.Fs.exists(dir)? { fail std.sys.io(.Denied,dir) }
+    if existing {
+        if !(std.sys.Fs.lstat(target)?.kind is .Dir) { fail std.sys.io(.Denied,target) }
+        if std.sys.Fs.list(target)?.len() > 0 && std.sys.Fs.read_text("$target/.blodbok-output")? != stamp { fail std.sys.io(.Denied,target) }
+    }
+    std.sys.Fs.create_dir_mode(dir,493u32)?
+    errdefer { let _ = try std.sys.Fs.remove_tree(dir) }
+    std.sys.Fs.make_dir_all("$dir/assets")?
+    reader(dir)?
+    for i in 0u64..pages.len() {
+        let path = "$dir/${pages[i].url}"
+        std.sys.Fs.make_dir_all(path)?
+        emit("${path}index.html",output[i])?
+    }
+    if blog.len()==3 {
+        emit("$dir/${blog[0]}rss.xml",blog[1])?
+        emit("$dir/${blog[0]}atom.xml",blog[2])?
+    }
+    for i in 0u64..images.len() { emit("$dir/assets/diagram-$i.svg",images[i])? }
+    emit("$dir/assets/search.json","[${std.text.join(rows,",")}]")?
+    for file in files {
+        if !media(file) { continue }
+        let path = "$dir/assets/media/$file"
+        std.sys.Fs.make_dir_all(std.path.parent(path) ?? dir)?
+        emit(path,std.sys.Fs.read("$root/docs/$file")?.view_of())?
+    }
+    let base = if mount(cfg).is_empty() { "/" } else { html.escape_attr(mount(cfg)) }
+    if mount(cfg).is_empty() { home = "./$home" } else { home = "$base$home" }
+    let name = html.escape_text(cfg.get_str("name") ?? "Documentation")
+    let lang = html.escape_attr(cfg.get_str("lang") ?? "en")
+    let theme = html.escape_attr(cfg.get_str("theme") ?? "light")
+    let styles = ""
+    if cfg.get_array("styles") is .Some(items) {
+        for item in items { if item is .Str(v) { styles.push("<link rel=\"stylesheet\" href=\"${base}assets/media/${html.escape_attr(v)}\">") } }
+    }
+    emit("$dir/404.html","<!doctype html><html lang=\"$lang\" data-theme=\"$theme\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Page not found · $name</title><script src=\"${base}assets/mode.js\"></script><link rel=\"stylesheet\" href=\"${base}assets/blodbok.css\">$styles</head><body><main class=\"wrap\"><h1>Page not found</h1><a href=\"$base\">Return to $name</a></main></body></html>")?
+    if !url.is_empty() { emit("$dir/sitemap.xml","$xml</urlset>\n")? }
+    for link in extra {
+        let dest = "$dir/${link.path}"
+        let title = html.escape_text(link.title)
+        let head = if mount(cfg).is_empty() { prefix(link.path) } else { base.clone() }
+        let href = "$head${link.target}"
+        std.sys.Fs.make_dir_all(dest)?
+        emit("${dest}index.html","<!doctype html><html lang=\"$lang\"><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><meta http-equiv=\"refresh\" content=\"0;url=$href\"><title>$title</title><a href=\"$href\">$title</a></html>")?
+        if link.path.is_empty() { has_index = true }
+    }
+    if !has_index && !home.is_empty() { emit("$dir/index.html","<meta http-equiv=\"refresh\" content=\"0;url=$home\"><a href=\"$home\">$name</a>")? }
+    emit("$dir/.blodbok-output",stamp)?
+    if existing { std.sys.Fs.rename(target,old)? }
+    std.sys.Fs.rename(dir,target) catch {
+        e => {
+            if existing { std.sys.Fs.rename(old,target)? }
+            fail e
+        }
+    }
+    if existing { std.sys.Fs.remove_tree(old)? }
+}

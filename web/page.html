@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="{lang}" data-theme="{mode}" data-base="{base}"{live}>
+<head>
+<meta charset="utf-8">
+{robots}{canonical}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · {name}</title>
+<meta name="description" content="{description}">
+<link rel="icon" href="{base}assets/{logo}">
+<script src="{base}assets/mode.js"></script>
+<link rel="stylesheet" href="{base}assets/blodbok.css">
+{styles}
+<script defer src="{base}assets/blodbok.js"></script>
+<noscript><link rel="stylesheet" href="{base}assets/static.css"></noscript>
+</head>
+<body id="bb-top">
+<a href="#bb-content" class="skip">Skip to content</a>
+<header><div class="wrap bar">
+  <div class="identity">
+    <button type="button" aria-label="Toggle navigation" aria-controls="bb-nav" aria-expanded="false" class="menu">{menu}</button>
+    {brand}
+  </div>
+  <nav class="tabs" aria-label="Main">{tabs}</nav>
+  <div class="utilities">
+    {find}
+    {repo}{logout}
+    <button class="mode" aria-label="Switch theme" title="Switch theme">{sun}{moon}</button>
+  </div>
+</div></header>
+<div class="wrap grid">
+  <nav id="bb-nav" aria-label="Documentation">
+    <div class="mobile-tabs">{tabs}{repo}</div>{side}
+  </nav>
+  <button class="shade" aria-label="Close navigation" tabindex="-1"></button>
+  <main id="bb-content">{version_switch}
+    <div class="context"><span>{group}</span>{copy}</div>
+    <h1 id="{title_id}">{title}</h1>
+    <article>{body}</article>
+    <nav class="pager" aria-label="More pages">{pager}</nav>
+  </main>
+  <aside>
+    <div class="contents">{list}On this page</div>
+    <nav aria-label="On this page">{toc}</nav>
+    <div class="tools">
+      {view}
+      <button class="permalink">{link}Copy link</button>
+      <button class="print">{print}Print page</button>
+    </div>
+  </aside>
+</div>
+<dialog id="bb-search" aria-label="Search documentation">
+  <div class="dialog-title">{search}<input id="bb-query" type="search" autocomplete="off" placeholder="Search docs…" aria-label="Search docs" aria-controls="bb-results" autofocus><button class="dismiss" aria-label="Close search">Esc</button></div>
+  <div id="bb-results" aria-live="polite"></div>
+  <footer>↑ ↓ &nbsp;Navigate <span>↵ &nbsp;Open page</span></footer>
+</dialog>
+<dialog id="bb-zoom" aria-label="Expanded image"><button class="dismiss" aria-label="Close image">{close}</button><img alt=""><p></p></dialog>
+{source}
+<div id="bb-toast" role="status"></div>
+</body>
+</html>

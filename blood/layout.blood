@@ -1,0 +1,92 @@
+namespace native
+
+fn section(cfg: toml.Value, file: str) -> u64 {
+    let tabs = cfg.get_array("tabs") ?? return 0
+    let choice = 0u64
+    let width = 0u64
+    for i in 0u64..tabs.len() {
+        if tabs[i].get_str("scope") is .Some(scope) {
+            if file.starts_with(scope) && scope.len() >= width { width = scope.len(); choice = i }
+        } else if tabs[i].get_str("page") == .Some(file.clone()) { choice = i }
+    }
+    choice
+}
+
+fn folded(cfg: toml.Value, group: str) -> bool {
+    let groups = cfg.get_array("collapsed_groups") ?? return false
+    for item in groups { if item is .Str(text) && text.lower()==group.lower() { return true } }
+    false
+}
+
+fn layout(cfg: toml.Value, pages: Vec<Page>, index: u64, files: Vec<str>, aliases: Vec<Alias>, mut rows: Vec<str>, mut diagrams: Vec<str>) -> str fails { std.sys.IoError } {
+    let p = pages[index]
+    let selected = section(cfg,p.path)
+    let tabs = cfg.get_array("tabs") ?? Vec.new<toml.Value>()
+    let scoped = tabs.len() > 0 && tabs[0].get_str("scope") is .Some(_)
+    if scoped {
+        let covered = false
+        for tab in tabs {
+            let scope = tab.get_str("scope") ?? fail std.sys.io(.Denied,"scope")
+            if p.path.starts_with(scope) { covered = true }
+        }
+        if !covered { fail std.sys.io(.Denied,p.path) }
+    }
+    let raw = p.rendered
+    let id = "overview"
+    let start = 0u64
+    if raw.starts_with("<h1 id=\"") {
+        id = raw[8..raw.find("\">") ?? 8].clone()
+        start = (raw.find("</h1>") ?? 0) + 5
+    }
+    let links = local_links(raw[start..].clone(),p,"href",pages,files,aliases)?
+    let body = boxes(local_links(links,p,"src",pages,files,aliases)?,p.base,p.source,mut diagrams)?
+    let fields = Vec.new<Vec<str>>()
+    fields.push([html.escape_attr(cfg.get_str("lang") ?? "en"),html.escape_attr(cfg.get_str("theme") ?? "light"),p.base.clone(),"",
+        html.escape_text(p.title),html.escape_text(cfg.get_str("name") ?? "Docs"),html.escape_attr(p.description),
+        html.escape_text(p.group),html.escape_attr(id),html.escape_attr(cfg.get_str("logo") ?? ""),
+        html.escape_text(cfg.get_str("version") ?? ""),"true",html.escape_attr(cfg.get_str("repo") ?? ""),html.escape_attr(cfg.get_str("logout") ?? ""),
+        "${p.hidden}","true","",body])
+    fields.push([icon("menu"),icon("search"),icon("sun"),icon("moon"),icon("list"),icon("link"),icon("close"),
+        icon("print"),icon("code"),icon("copy"),icon("external"),icon("down")])
+    fields.push(["source",html.escape_text(p.source)])
+    if !p.hidden {
+        if !public_url(cfg).is_empty() { fields.push(["canonical",html.escape_attr(public_url(cfg)),p.url.clone()]) }
+        if !p.generated && cfg.get_str("edit_url") is .Some(edit) { fields.push(["edit",html.escape_attr(edit),p.path.clone()]) }
+    }
+    if cfg.get_array("styles") is .Some(styles) {
+        for item in styles { if item is .Str(v) { fields.push(["style",html.escape_attr(v)]) } }
+    }
+    for n in 0u64..tabs.len() {
+        let dest = tabs[n].get_str("page") ?? ""
+        let valid = false
+        for q in pages { if q.path == dest && !q.hidden { valid = true } }
+        if !valid { fail std.sys.io(.Denied,"missing or unlisted tab $dest") }
+        let active = n == selected
+        fields.push(["tab","$active",route(dest),html.escape_text(tabs[n].get_str("label") ?? "")])
+    }
+    let prev = pages.len()
+    let next = pages.len()
+    for i in 0u64..pages.len() {
+        let q = pages[i]
+        if q.hidden || (scoped && section(cfg,q.path)!=selected) { continue }
+        if i < index { prev = i }
+        if i > index && next == pages.len() { next = i }
+        let active = i == index
+        let nav: Vec<str> = ["nav",q.url.clone(),"$active",icon(q.glyph),html.escape_text(q.label)]
+        let at = 0u64
+        while at <= q.group.len() {
+            let stop = q.group.find_from(" / ",at) ?? q.group.len()
+            let path = q.group[0..stop].clone()
+            nav.push(html.escape_text(q.group[at..stop].clone()))
+            nav.push(if p.group == path || p.group.starts_with("$path / ") { "selected" } else if folded(cfg,path) { "fold" } else { "auto" })
+            at = stop+3
+        }
+        fields.push(nav)
+    }
+    if !p.hidden {
+        if prev < pages.len() { fields.push(["pager","prev",pages[prev].url.clone(),icon("left"),"Previous",html.escape_text(pages[prev].label)]) }
+        if next < pages.len() { fields.push(["pager","next",pages[next].url.clone(),icon("right"),"Next",html.escape_text(pages[next].label)]) }
+    }
+    sections(p,mut fields,mut rows)
+    document(fields)
+}

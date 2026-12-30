@@ -1,0 +1,6 @@
+Package {
+    name: "native"
+    src: "."
+    entry: "native.main"
+    deps: [Dep { name: "toml" }, Dep { name: "mermaid" }, Dep { name: "md" }, Dep { name: "html" }, Dep { name: "syntax" }]
+}

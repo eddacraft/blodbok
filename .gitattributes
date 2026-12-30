@@ -1,0 +1,16 @@
+# Keep archive documents byte-identical to their Git blobs on every runner.
+/README.md text eol=lf
+/RUST.md text eol=lf
+/CHANGELOG.md text eol=lf
+/LICENSE text eol=lf
+/ACKNOWLEDGEMENTS.md text eol=lf
+/THIRD-PARTY-NOTICES.txt text eol=lf
+/web/Inter-OFL.txt text eol=lf
+
+# The offline inventory pins the bytes embedded by the governed renderer.
+/web/*.css text eol=lf
+/web/*.html text eol=lf
+/web/*.js text eol=lf
+/web/*.svg text eol=lf
+/web/*.woff2 binary
+/plans/verification/offline/*.json text eol=lf

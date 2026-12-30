@@ -1,0 +1,54 @@
+namespace native
+fn emit(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, .Truncate)?
+    std.sys.Fs.write_all(fd, data) catch { e => { let _ = try std.sys.Fs.close(move fd); fail e } }
+    std.sys.Fs.close(move fd)?
+}
+fn highlight(code: str, lang: str) -> str {
+    let lexer = syntax.start(lang)
+    let out = ""
+    for line in code.lines() {
+        let offset = 0u64
+        while offset < line.len() {
+            let run = syntax.next(mut lexer, line, offset)
+            let cls = match run.tone {
+                .Comment => "comment",
+                .StringLit => "string",
+                .Number => "number",
+                .Keyword => "keyword",
+                .Function => "command",
+                _ => "",
+            }
+            let part = html.escape_text(line[offset..run.end].clone())
+            if lang=="sql" && (part.upper()=="SELECT" || part.upper()=="FROM" || part.upper()=="WHERE" || part.upper()=="INSERT" || part.upper()=="UPDATE" || part.upper()=="DELETE") { out.push("<span class=\"key\">$part</span>") }
+            else if cls.is_empty() { out.push(part) }
+            else { out.push("<span class=\"$cls\">$part</span>") }
+            offset = run.end
+        }
+        out.push("\n")
+    }
+    out
+}
+fn plain(raw: str) -> str {
+    let out = ""
+    let i = 0u64
+    while i < raw.len() {
+        let tag = raw.find_from("<", i) ?? raw.len()
+        if tag < raw.len() && raw[tag..].starts_with("<img ") {
+            let end = raw.find_from(">",tag) ?? raw.len()
+            let alt = raw.find_from(" alt=\"",tag) ?? end
+            if alt < end {
+                let stop = raw.find_from("\"",alt+6) ?? end
+                out.push(raw[i..tag])
+                out.push(raw[alt+6..stop])
+                i = end+1
+                continue
+            }
+        }
+        out.push(raw[i..tag])
+        if tag == raw.len() { break }
+        i = (raw.find_from(">", tag) ?? raw.len()) + 1
+        out.push(" ")
+    }
+    html.decode_entities(out)
+}
