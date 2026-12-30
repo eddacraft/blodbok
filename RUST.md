@@ -86,7 +86,7 @@ blodbok check handbook --routes handbook/routes.txt
 blodbok build handbook
 ```
 
-Import a docs directory into a new destination. blodbok copies Markdown and supported images, CSS and fonts. It reads folder labels from `_category_.json`, preserves scalar front matter and creates aliases for changed document IDs. A label containing ` / ` loses those spaces, because ` / ` separates sidebar levels. It never executes TypeScript sidebars. Convert MDX, JSX and YAML category files first. The input tree remains untouched. Errors name the source file, and names blodbok cannot publish are refused before the destination is created. If validation fails after copying, fix the staged files and run `check` again.
+Import a docs directory into a new destination. blodbok copies Markdown and supported images, CSS and fonts. It reads folder labels from `_category_.json`, preserves scalar front matter and creates aliases for changed document IDs. A label containing ` / ` loses those spaces, because ` / ` separates sidebar levels. It never executes TypeScript sidebars. Convert MDX, JSX and YAML category files first. The importer does not carry over exact sidebar order, design tokens or access boundaries. Configure those yourself. The input tree remains untouched. Errors name the source file, and names blodbok cannot publish are refused before the destination is created. If validation fails after copying, fix the staged files and run `check` again.
 
 During migration, blodbok warns when it finds an unknown directive such as `:::warningg` or unexpected text after a bracketed title such as `:::tip[Warning] trailing text`. Each warning names the file. The opening line stays visible as written in the reader and in the Markdown source. A title may end with an attribute list such as `:::tip[Warning]{.wide}`. blodbok ignores the attributes when rendering. Fenced code examples stay literal and produce no warnings.
 
@@ -126,6 +126,36 @@ blodbok.exe --version
 ### Publishing updates
 
 Set `blog = "news"` and `url = "https://docs.example.org/"` at the top level. Put posts in `docs/news/` with scalar front matter `title`, `date` (YYYY-MM-DD) and optional `description`. The folder needs at least one listed post. Reserve its index for the generated newest-first list. The build writes `news/rss.xml` and `news/atom.xml` with dated summaries and absolute links. Live preview suppresses public feeds. Draft and unlisted posts stay out of feeds and the index. Unlisted pages still have direct URLs.
+
+## Bring your own design tokens
+
+Copy your token stylesheet to `docs/brand/tokens.css` and your logo to `docs/brand/mark.svg`. Styles load in the listed order, after the built-in stylesheet.
+
+```toml
+name = "Handbook"
+theme = "dark"
+logo = "brand/mark.svg"
+styles = ["brand/tokens.css", "brand/adapter.css"]
+```
+
+In `docs/brand/adapter.css`, map blodbok's variables to your tokens. Replace the `--brand-*` names with your own.
+
+```css
+:root[data-theme] {
+  --paper: var(--brand-surface);
+  --ink: var(--brand-heading);
+  --body: var(--brand-text);
+  --subtle: var(--brand-text-muted);
+  --line: var(--brand-border);
+  --soft: var(--brand-surface-raised);
+  --accent: var(--brand-link);
+  --tint: var(--brand-link-background);
+  --font: var(--brand-font-sans);
+  --mono: var(--brand-font-mono);
+}
+```
+
+If your tokens name custom fonts, add the font stylesheet to `styles` and keep its relative paths to the font files. Include the font licences.
 
 ## Hosting multiple collections
 
