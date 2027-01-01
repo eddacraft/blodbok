@@ -89,7 +89,7 @@ For performance comparisons, run both implementations on one runner against iden
 | Obligation | Observable result | Verification |
 | --- | --- | --- |
 | TOOL-01 | Default, smoke, test, reference and package retain their prerequisites. | Inspect `just --dry-run package` and run the native matrix, including the two Rust contract suites on Linux. |
-| TOOL-02 | Only verified archives reach extraction. Embedded demo and reader bytes are reproducible. | Reject a corrupt cached compiler and source. Compare generated files against the original generator on identical inputs. Run the diagram worker test. |
+| TOOL-02 | Only verified archives reach extraction. Embedded demo and reader bytes are reproducible. | Reject a corrupt cached compiler and source. Exercise Windows archive extraction from a drive-letter checkout under Just. Compare generated files against the original generator on identical inputs. Run the diagram worker test. |
 | TOOL-03 | Broken links, invalid sites and missing search anchors fail. | Smoke, example checks on both implementations and a negative fixture with a missing target. |
 | TOOL-04 | Archives contain the right executable and notices. Invalid versions and tags fail. | Test a wrong tag, unpack and exercise each native archive, check SHA-256 sidecars and compare document bytes. Keep Blood outside Rust drafts. |
 | TOOL-05 | Compare isolated project copies before and after timing. | Require identical paths, assets, search targets, anchors and diagrams. Check 5 warm-ups and 51 alternating samples per implementation with median and p95. |

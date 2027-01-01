@@ -12,12 +12,19 @@ priv fn build_step(scratch: str, argv: Vec<str>) needs { std.sys.Process, std.sy
     if !(result.status is .Code { code: 0 }) { fail std.sys.io(.Denied, "build failed: ${argv[0]}") }
 }
 
+// Use the native Windows archive tool even when Just runs under Git Bash.
+fn archive_tool() -> str needs { std.sys.Env } fails { std.sys.IoError } {
+    if !std.os.windows() { return "tar" }
+    let root = std.sys.Env.var("SystemRoot") ?? fail std.sys.io(.Invalid, "missing SystemRoot")
+    "$root/System32/tar.exe"
+}
+
 fn build_cli(scratch: str, compiler: str, host: str, sources: str)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed } {
     let windows = host == "windows-x86_64"
     let bin = if windows { "blodbok.exe" } else { "blodbok" }
-    let prefix = (std.path.file_name_in(std.path.host_flavor(), sources) ?? fail std.sys.io(.Denied, sources)).replace("-src.tar.gz", "")
-    let extract: Vec<str> = ["tar", "xf", sources.clone(), "--strip-components=1"]
+    let prefix = (std.path.file_name(sources) ?? fail std.sys.io(.Denied, sources)).replace("-src.tar.gz", "")
+    let extract: Vec<str> = [archive_tool()?, "xf", sources.clone(), "--strip-components=1"]
     for name in ["md", "html", "ansi", "syntax", "mermaid", "toml", "color", "xml"] {
         extract.push("$prefix/pkg/$name")
     }
