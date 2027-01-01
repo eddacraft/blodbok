@@ -8,10 +8,14 @@ description: Build the development CLI with the pinned Blood compiler.
 
 ## Build from source
 
-On x86-64 Linux, install Node.js 22 or later, curl, tar, binutils and Clang 19. Put Clang 19 on your PATH. From the blodbok checkout run
+On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and Clang 16 or later. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
+
+Clone the [blodbok repository](https://github.com/eddacraft/blodbok) and build the preview.
 
 ```sh
-node scripts/build.mjs
+git clone https://github.com/eddacraft/blodbok.git
+cd blodbok
+make
 export PATH="$PWD/target/blood:$PATH"
 blodbok --version
 ```
@@ -26,4 +30,10 @@ blodbok check manual
 blodbok build manual
 ```
 
-Serve `manual/dist/` with a static server. Use the Rust preview for governed collections.
+With Python 3 installed, run the following command and open [the local manual](http://localhost:8000/).
+
+```sh
+python3 -m http.server 8000 --directory manual/dist
+```
+
+Only build projects you trust. Everything under `docs/` can become public, including media linked only from drafts. Use the Rust preview for governed collections.

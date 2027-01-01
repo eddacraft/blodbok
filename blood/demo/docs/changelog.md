@@ -10,7 +10,7 @@ Release notes for the standalone blodbok documentation generator.
 
 ## Blood development build
 
-blodbok now uses Blood for the public Markdown generator. The following entries describe the Rust releases. Commands for governed collections remain available there.
+blodbok now uses Blood for the public Markdown generator. The following entries describe Rust preview candidates. Commands for governed collections remain available there.
 
 ## 0.2.0-preview.3
 

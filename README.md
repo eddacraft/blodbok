@@ -7,7 +7,7 @@
 
 blodbok turns Markdown into fast, searchable documentation sites. One binary, with everything you need built in.
 
-[Quick start](#quick-start) · [What it does](#what-it-does) · [Commands](#commands) · [Two builds](#two-builds) · [Preview limits](#preview-limits) · [Develop](#develop)
+**[Read the live manual](https://eddacraft.github.io/blodbok/)** · [Quick start](#quick-start) · [What it does](#what-it-does) · [Commands](#commands) · [Two builds](#two-builds) · [Preview limits](#preview-limits) · [Develop](#develop)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/manual-dark.webp">
@@ -19,16 +19,18 @@ blodbok turns Markdown into fast, searchable documentation sites. One binary, wi
 
 ## Quick start
 
-On x86-64 Linux, install Node.js 22 or later, curl, tar, binutils and Clang 16 or later. Then, from a clean checkout:
+On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and Clang 16 or later. The local server below uses Python 3. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
 
 ```sh
+git clone https://github.com/eddacraft/blodbok.git
+cd blodbok
 make
 export PATH="$PWD/target/blood:$PATH"
 blodbok demo handbook
 blodbok build handbook
 ```
 
-If `clang` is not on your PATH, add it first. For the Ubuntu `clang-19` package, that is `export PATH="/usr/lib/llvm-19/bin:$PATH"`. The first build downloads a pinned compiler and checks its SHA-256 digest. After that, generating a site needs no network.
+The first build downloads a pinned compiler and checks its SHA-256 digest. After that, generating a site needs no network.
 
 `handbook/dist/` now holds the illustrated manual shown above. Serve it with any static server that supports directory indexes:
 
@@ -103,7 +105,7 @@ See the [Rust compatibility preview](RUST.md) for its commands and full referenc
 - **Everything under `docs/` can become public.** Images and other media are copied even if only a draft uses them. Keep private files outside the project.
 - **Trusted input only.** The renderer does not sandbox hostile documents. Blood renders Mermaid in process without a time limit, so a bad diagram can crash or stall the build.
 - **Markdown only.** MDX, JSX and framework plugins are unsupported.
-- **No release.** No Blood release or public deployment is authorised by this source tree.
+- **No release.** This preview is available from source. There are no published binaries.
 
 ## Develop
 
