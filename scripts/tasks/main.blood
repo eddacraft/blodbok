@@ -1,0 +1,42 @@
+namespace tasks
+
+fn emit(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, .Truncate)?
+    std.sys.Fs.write_all(fd, data) catch { e => { let _ = try std.sys.Fs.close(move fd); fail e } }
+    std.sys.Fs.close(move fd)?
+}
+
+fn dispatch() needs { std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys.Clock }
+    fails { std.sys.IoError, std.Malformed } {
+    let cmd = std.sys.Env.arg(0) ?? ""
+    if cmd == "build" {
+        let scratch = std.sys.Env.arg(1) ?? fail std.sys.io(.Denied,"missing scratch directory")
+        let compiler = std.sys.Env.arg(2) ?? fail std.sys.io(.Denied,"missing compiler")
+        let host = std.sys.Env.arg(3) ?? fail std.sys.io(.Denied,"missing host")
+        let sources = std.sys.Env.arg(4) ?? fail std.sys.io(.Denied,"missing sources")
+        build_cli(scratch, compiler, host, sources)?
+    } else if cmd == "test" || cmd == "smoke" {
+        test_cli(cmd == "smoke")?
+    } else if cmd == "check-example" {
+        check_example(std.sys.Env.arg(1) ?? "example/dist")?
+    } else if cmd == "package" {
+        package_cli(std.sys.Env.arg(1) ?? "")?
+    } else if cmd == "compare" {
+        compare_sites(std.sys.Env.arg(1) ?? "example")?
+    } else if cmd == "preview" {
+        preview(std.sys.Env.arg(1) ?? "blodbok.html")?
+    } else if cmd == "benchmark" {
+        benchmark(std.sys.Env.arg(1) ?? "target/release/blodbok", std.sys.Env.arg(2) ?? "")?
+    } else {
+        fail std.sys.io(.Denied,"unknown task '$cmd' (see just --list)")
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try { dispatch()?; 0u8 } catch {
+            std.sys.IoError { kind, path } => { std.sys.Stdio.eprintln("tasks: $path ($kind)"); 1u8 },
+            std.Malformed { at } => { std.sys.Stdio.eprintln("tasks: malformed input at $at"); 1u8 },
+        }
+    }
+}

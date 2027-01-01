@@ -278,12 +278,12 @@ The build validates the complete project in memory before writing. It stages fil
 
 ## Optional developer checks
 
-The generator has no JavaScript toolchain dependency. The following optional release scripts use Node.js. The last script also requires Playwright and a Chromium browser. Set `CHROMIUM` to an explicit executable if necessary.
+The generator has no JavaScript toolchain dependency. The preview and benchmark use the Blood tools described in the README. The optional browser check uses Node.js, Playwright and Chromium. Set `CHROMIUM` to an explicit executable if necessary.
 
 ```sh
 ./target/release/blodbok build example
-node scripts/preview.mjs blodbok.html
-node scripts/benchmark.mjs ./target/release/blodbok
+just preview blodbok.html
+just benchmark ./target/release/blodbok
 node scripts/browser.cjs ./target/release/blodbok blodbok.html
 ```
 
@@ -316,12 +316,12 @@ Review and commit the updated inputs and generated files together. Keep manual c
 
 Pushes and pull requests run **Quick checks** on Linux alongside the native release builds. The job checks formatting, Cargo metadata, JavaScript syntax, Clippy and the test suite. It also builds the example and verifies the generated HTML, reader assets, Mermaid diagrams and search targets. The native jobs run platform checks on Windows and macOS and package all three builds. A new commit on a pull request cancels its superseded run.
 
-To repeat the site check locally after running the Rust checks above, run `cargo run --locked -- build example` followed by `node scripts/check-example.mjs`.
+To repeat the site check locally after running the Rust checks above, run `cargo run --locked -- build example` followed by `just check-example`.
 
 ## Release process
 
 See the [release runbook](docs/release-runbook.md) for the operator checks. A merge, a draft release and publication are separate decisions. This guide grants no authority to tag or publish.
 
-The native matrix runs `node scripts/package.mjs` after testing each build. It packages the native executable, README, changelog, acknowledgements, third-party notices and licences, then unpacks the archive, compares the Apache licence and acknowledgements with the source files, checks the version and validates a new demo. The resulting `.tar.gz` and `.sha256` files are available from GitHub Actions. For a local musl package use `node scripts/package.mjs x86_64-unknown-linux-musl` after compiling that target.
+The native matrix runs `just package-reference` after testing each build. It packages the native executable, README, changelog, acknowledgements, third-party notices and licences, then unpacks the archive, compares the Apache licence and acknowledgements with the source files, checks the version and validates a new demo. The resulting `.tar.gz` and `.sha256` files are available from GitHub Actions. For a local musl package use `just package-reference x86_64-unknown-linux-musl` after compiling that target.
 
 An authorised push of a `v` tag matching the binary version runs the same checks, verifies all three digests and prepares a **draft** GitHub release with the archives and combined `SHA256SUMS`. Review the changelog, licence and intended audience before publishing. Verify downloaded archives against the corresponding entries with `sha256sum --check --ignore-missing SHA256SUMS`.

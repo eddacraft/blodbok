@@ -1,0 +1,47 @@
+namespace tasks
+
+fn bench_ms(ns: u64) -> str {
+    let units = (ns + 5000) / 10000
+    let pad = if units % 100 < 10 { "0" } else { "" }
+    "${units / 100}.$pad${units % 100}"
+}
+
+fn bench_project(bin: str, dir: str) needs { std.sys.Stdio, std.sys.Process, std.sys.Clock } fails { std.sys.IoError } {
+    let args: Vec<str> = ["build",dir.clone()]
+    let warm = pkg_run(bin,args)?
+    std.sys.Stdio.write_out("$warm\n")?
+    let samples: Vec<u64> = []
+    for _ in 0u64..11 {
+        let start = std.sys.Clock.now()
+        let _ = pkg_run(bin,args)?
+        samples.push(std.sys.Clock.now() - start)
+    }
+    samples.sort_by(|a: u64,b: u64| -> std.Ordering { a.cmp(b) })
+    std.sys.Stdio.write_out("wall ms, min / median / max ${bench_ms(samples[0])} ${bench_ms(samples[5])} ${bench_ms(samples[10])}\n")?
+}
+
+fn benchmark(bin: str, extra: str)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.sys.Clock }
+    fails { std.sys.IoError, std.Malformed } {
+    let tmp = task_temp("blodbok-bench")?
+    defer { task_cleanup(tmp) }
+    let version = pkg_run(bin,["--version"])?
+    let size = std.sys.Fs.stat(bin)?.len
+    let machine = if std.os.target() is .Windows { std.sys.Env.var("PROCESSOR_IDENTIFIER") ?? "Windows" } else { pkg_run("uname",["-sm"])? }
+    std.sys.Stdio.write_out("$version $size bytes $machine\n11 measured runs after one warm-up\n")?
+    let _ = pkg_run(bin,["demo","$tmp/manual"])?
+    bench_project(bin,"$tmp/manual")?
+    let prose = std.text.repeat("Each section has text, **emphasis**, `inline code` and a [home link](index.md). This input is generated for measuring repeated local documentation builds.\n\n",3)
+    for count in [100u64,1000u64] {
+        let dir = "$tmp/$count"
+        std.sys.Fs.make_dir_all("$dir/docs")?
+        std.sys.write_text("$dir/blodbok.toml","name = \"Bench\"\n")?
+        for n in 0u64..count {
+            let file = if n == 0 { "index.md" } else { "$n.md" }
+            let page = "---\ngroup: Chapter ${n/100}\n---\n# Page $n\n\n## Opening\n\n${prose}## Closing\n\n${prose}```sh\nblodbok check\n```\n"
+            std.sys.write_text("$dir/docs/$file",page)?
+        }
+        bench_project(bin,dir)?
+    }
+    if !extra.is_empty() { bench_project(bin,extra)? }
+}

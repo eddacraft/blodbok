@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/benchmark.yml
-      - scripts/compare-sites.mjs
+      - scripts/tasks/**
+      - scripts/bootstrap.py
+      - justfile
 permissions:
   contents: read
 concurrency:
@@ -25,17 +27,18 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.100.0 --profile minimal
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b # v3.1.0
         with:
-          node-version: '24'
-          package-manager-cache: false
+          just-version: '1.46.0'
       - name: Build both executables
         run: |
           export BLOOD_CC="$(command -v clang)"
-          make build reference
+          just build reference
       - name: Compare full site builds
         run: |
-          node scripts/compare-sites.mjs > results.json
+          just compare > results.json
+          jq -e '.files > 0 and .searchTargets > 0 and (.results | length == 2) and
+            all(.results[]; (.ms | length == 51) and .medianMs == (.ms | sort | .[25]) and .p95Ms == (.ms | sort | .[48]))' results.json
           jq -r '
             "\(.files) files and \(.searchTargets) search targets matched.", "",
             "| Build | Median ms | p95 ms | Bytes |", "| --- | ---: | ---: | ---: |",

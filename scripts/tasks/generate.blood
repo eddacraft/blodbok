@@ -1,0 +1,109 @@
+namespace tasks
+
+// Each placeholder must be an identifier. No Blood interpolation is allowed
+// in literal HTML, icon names, SVG paths or filenames.
+priv fn page_code(template: str) -> str fails { std.sys.IoError } {
+    let out = "let page = \"\""
+    let pos = 0u64
+    while pos < template.len() {
+        let open = template.find_from("{", pos) ?? template.len()
+        if open > pos {
+            let literal = template[pos..open]
+            if literal.contains("}") || literal.contains("$") { fail std.sys.io(.Denied, "web/page.html") }
+            out.push("\n    page.push(")
+            out.push(std.json.encode(literal))
+            out.push(")")
+        }
+        if open == template.len() { break }
+        let close = template.find_from("}", open + 1) ?? fail std.sys.io(.Denied, "web/page.html")
+        if close == open + 1 { fail std.sys.io(.Denied, "empty reader placeholder") }
+        for i in open+1..close {
+            let b = template.byte(i)
+            if !(b >= 'a' && b <= 'z' || b == '_') { fail std.sys.io(.Denied, "invalid reader placeholder") }
+        }
+        out.push("\n    page.push(")
+        out.push(template[open+1..close])
+        out.push(")")
+        pos = close + 1
+    }
+    out.push("\n    page")
+    out
+}
+
+priv fn append_asset(mut out: str, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let data = std.sys.Fs.read(path)?
+    std.enc.push_base64(mut out, data.view_of(), data.len(), .Standard)
+}
+
+priv fn bundle_reader(dest: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let view = std.sys.Fs.read_text("blood/reader.blood.in")?
+    let code = page_code(std.sys.Fs.read_text("web/page.html")?)?
+    let out = "namespace native\n\n"
+    out.push(view.replace("TEMPLATE", code))
+    let path = "blood/icons.json"
+    let icons = std.json.Value.parse(std.sys.Fs.read_text(path)?) catch { _ => fail std.sys.io(.Denied, path) }
+    let .Object { keys, values } = icons else { fail std.sys.io(.Denied, path) }
+    out.push("\nfn icon(name: str) -> str {\n    let d = match name {\n")
+    for i in 0u64..keys.len() {
+        let value = values[i].as_str() ?? fail std.sys.io(.Denied, path)
+        if keys[i].contains("$") || value.contains("$") { fail std.sys.io(.Denied, path) }
+        out.push("        ")
+        out.push(std.json.encode(keys[i]))
+        out.push(" => ")
+        out.push(std.json.encode(value))
+        out.push(",\n")
+    }
+    out.push(r#"        _ => "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h5",
+    }
+    "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"$d\"/></svg>"
+}
+
+fn reader(dir: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+"#)
+    for name in ["blodbok.css", "static.css", "blodbok.js", "mode.js", "inter.woff2", "Inter-OFL.txt", "mark.svg"] {
+        out.push(r#"    emit("$dir/assets/"#)
+        out.push("$name\", std.enc.base64_decode_vec(\"")
+        append_asset(mut out, "web/$name")?
+        out.push("\", .Standard)?.view_of())?\n")
+    }
+    out.push("}\n")
+    emit("$dest/reader.blood", out)?
+}
+
+priv fn list_demo(dir: str, mut files: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for entry in std.sys.Fs.list("example/$dir")? {
+        let name = entry.name
+        if name.contains("..") { fail std.sys.io(.Denied, name) }
+        for i in 0u64..name.len() {
+            let b = name.byte(i)
+            if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '-' || b == '_' || b == '.') {
+                fail std.sys.io(.Denied, name)
+            }
+        }
+        let path = "$dir/$name"
+        if entry.kind is .Dir { list_demo(path, mut files)? }
+        else if entry.kind is .File { files.push(path) }
+        else { fail std.sys.io(.Denied, path) }
+    }
+}
+
+priv fn bundle_demo(dest: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out = "namespace native\nfn demo(root: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {\n"
+    let files: Vec<str> = ["blodbok.toml"]
+    list_demo("docs", mut files)?
+    files.sort()
+    for file in files {
+        let alt = "blood/demo/$file"
+        let path = if std.sys.Fs.exists(alt)? { alt.clone() } else { "example/$file" }
+        let dir = std.path.parent(file) ?? ""
+        out.push(r#"    std.sys.Fs.make_dir_all("$root/"#)
+        if !dir.is_empty() { out.push("$dir/") }
+        out.push("\")?\n")
+        out.push(r#"    emit("$root/"#)
+        out.push("$file\",std.enc.base64_decode_vec(\"")
+        append_asset(mut out, path)?
+        out.push("\",.Standard)?.view_of())?\n")
+    }
+    out.push("}\n")
+    emit("$dest/demo.blood", out)?
+}

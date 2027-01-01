@@ -1,0 +1,127 @@
+namespace tasks
+
+// Embed the generated Rust manual. Keep the reader itself in JavaScript.
+priv fn asset(path: str, mime: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let data = std.sys.Fs.read("example/dist/assets/$path")?
+    let encoded = std.enc.base64_str(data.view_of(), .Standard)
+    "data:$mime;base64,$encoded"
+}
+
+priv fn preview_read(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text("example/dist/assets/$path")?
+}
+
+priv fn between(html: str, left: str, right: str) -> str fails { std.sys.IoError } {
+    let start = (html.find(left) ?? fail std.sys.io(.Invalid,left)) + left.len()
+    let end = html.find_from(right,start) ?? fail std.sys.io(.Invalid,right)
+    html[start..end].clone()
+}
+
+priv fn rewrite(html: str, route: str, mark: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let body = between(html,"<body id=\"bb-top\">","</body>")?
+    for attr in ["src","href"] {
+        let out = ""
+        let pos = 0u64
+        let key = "$attr=\""
+        while pos < body.len() {
+            let at = body.find_from(key,pos) ?? break
+            out.push(body[pos..at])
+            let start = at + key.len()
+            let end = body.find_from("\"",start) ?? fail std.sys.io(.Invalid,route)
+            let ref = body[start..end].clone()
+            let url = std.url.resolve("https://example.invalid/$route",ref)?
+            let tag = body[at..end+1].clone()
+            if attr == "href" {
+                let colon = ref.find(":") ?? ref.len()
+                let slash = ref.find("/") ?? ref.len()
+                if colon >= slash {
+                    let anchor = url.fragment ?? ""
+                    let hash = if anchor.is_empty() { "" } else { "#$anchor" }
+                    tag = "href=\"#${url.path}$hash\""
+                }
+            } else if url.path == "/assets/media/brand/icon.svg" {
+                tag = "src=\"$mark\""
+            } else if url.path == "/assets/media/img/passage.webp" {
+                tag = "data-picture=\"true\""
+            } else if url.path.starts_with("/assets/diagram-") && example_diagram(url.path[8..].clone()) {
+                let embedded = asset(url.path[8..].clone(),"image/svg+xml")?
+                tag = "src=\"$embedded\""
+            }
+            out.push(tag)
+            pos = end + 1
+        }
+        out.push(body[pos..])
+        body = move out
+    }
+    body
+}
+
+fn preview(output: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let css = preview_read("blodbok.css")?.replace("inter.woff2",asset("inter.woff2","font/woff2")?)
+    css.push("\n")
+    css.push(preview_read("media/brand/header.css")?.replace("JetBrainsMono-Medium.woff2",asset("media/brand/JetBrainsMono-Medium.woff2","font/woff2")?))
+    let mark = asset("media/brand/icon.svg","image/svg+xml")?
+    let picture = std.json.encode(asset("media/img/passage.webp","image/webp")?)
+    let mode = preview_read("mode.js")?
+    let scripts = preview_read("blodbok.js")?
+        .replace("fetch(base+'assets/search.json')","Promise.resolve({ok:true,json:()=>catalogue})")
+        .replace("a.href = url[0]==='/' ? url : base+url;","a.href = '#/'+url;")
+        .replace("a.href = '#' + h.id;","a.href = '#/'+route+'#'+h.id;")
+        .replace("a.hash.slice(1)","a.hash.split('#').at(-1)")
+        .replace("addEventListener('scroll',follow,{passive:true});","window.onscroll=follow;")
+        .replace("addEventListener('load',follow);","window.onload=follow;")
+        .replace("document.addEventListener('keydown',e => {","document.onkeydown = e => {")
+        .replace("});\n  if (root.hasAttribute('data-live'))","};\n  if (root.hasAttribute('data-live'))")
+    let files: Vec<str> = []
+    cmp_files("example/dist","",mut files)?
+    files.sort_by(|a: str,b: str| -> std.Ordering { a.cmp(b) })
+    let rows: Vec<str> = []
+    let home = false
+    for path in files {
+        if !path.ends_with("index.html") { continue }
+        let route = path[0..path.len()-10].clone()
+        if route.is_empty() { home = true }
+        let html = std.sys.Fs.read_text("example/dist/$path")?
+        let body = std.json.encode(rewrite(html,route,mark)?)
+        let title = std.json.encode(between(html,"<title>","</title>")?)
+        rows.push("${std.json.encode(route)}:{\"body\":$body,\"title\":$title}")
+    }
+    if !home { fail std.sys.io(.Invalid,"missing index.html") }
+    let pages = "{${std.text.join(rows,",")}}".replace("<","\\u003c")
+    let search = std.json.Value.parse(preview_read("search.json")?) catch { _ => fail std.sys.io(.Invalid,"search.json") }
+    let catalogue = std.json.encode(search).replace("<","\\u003c")
+    let inter = preview_read("Inter-OFL.txt")?
+    let jet = preview_read("media/brand/OFL-JetBrainsMono.txt")?
+    let licence = std.json.encode("$inter\n\n$jet").replace("<","\\u003c")
+    let result = ""
+    result.push("<!doctype html><html lang=\"en\" data-theme=\"light\" data-base=\"./\"><head>\n")
+    result.push("<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n")
+    result.push("<title>blodbok documentation</title><link rel=\"icon\" href=\"${mark}\">\n")
+    result.push("<style>${css}</style><script>${mode}</script>\n")
+    result.push("</head><body id=\"bb-top\"><noscript>Enable JavaScript to use this offline preview.</noscript>\n")
+    result.push("<script>\n")
+    result.push("const pages=${pages}, picture=${picture}, catalogue=${catalogue};\n")
+    result.push("const fontLicence=${licence};\n")
+    result.push("let activeRoute;\n")
+    result.push("function displayPage() {\n")
+    result.push("  let [,route='',anchor='']=location.hash.split('#');\n")
+    result.push("  route=route.replace(/^\\//,'');\n")
+    result.push("  if (!Object.hasOwn(pages,route)) route=\"\";\n")
+    result.push("  if (activeRoute!==route){\n")
+    result.push("    activeRoute=route;\n")
+    result.push("    document.body.className='';\n")
+    result.push("    document.body.innerHTML=pages[route].body;\n")
+    result.push("    const tempTitle=document.createElement('textarea');tempTitle.innerHTML=pages[route].title;document.title=tempTitle.value;\n")
+    result.push("    document.querySelectorAll('[data-picture]').forEach(img=>{img.style.aspectRatio='3 / 1';img.src=picture;});\n")
+    result.push("    ${scripts}\n")
+    result.push("  }\n")
+    result.push("  requestAnimationFrame(()=>{\n")
+    result.push("    const heading=document.getElementById(decodeURIComponent(anchor));\n")
+    result.push("    if(heading) heading.scrollIntoView(); else window.scrollTo(0,0);\n")
+    result.push("  });\n")
+    result.push("}\n")
+    result.push("window.onhashchange=displayPage;\n")
+    result.push("displayPage();\n")
+    result.push("</script></body></html>")
+    std.sys.write_text(output,result)?
+}

@@ -1,0 +1,179 @@
+namespace tasks
+
+// The test process is a client of the installed binary. Each case asserts
+// its exact exit code. A timeout, crash or spawn failure never counts as a
+// successful rejection. No test builds in the checkout's example directory.
+fn task_temp(prefix: str) -> str needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    pkg_temp(std.sys.temp_dir(),prefix)?
+}
+
+fn cli_expect(ok: bool, detail: str) fails { std.sys.IoError } {
+    if !ok { fail std.sys.io(.Invalid,detail) }
+}
+
+fn cli_run(exe: str, cwd: str, ok: bool, args: Vec<str>) -> str
+    needs { std.sys.Process } fails { std.sys.IoError } {
+    let cmd = std.sys.command(exe)
+    std.sys.in_dir(mut cmd,cwd)
+    for arg in args { std.sys.arg(mut cmd,arg) }
+    std.sys.timeout(mut cmd,15000000000u64)
+    let r = std.sys.Process.run_status(cmd)?
+    let expected = if ok { 0u8 } else { 1u8 }
+    if r.timed_out || r.status != (std.sys.Exit.Code { code: expected }) {
+        fail std.sys.io(.Invalid,"$exe ${std.text.join(args," ")}: ${r.status}, ${r.stderr}")
+    }
+    if ok { r.stdout } else { r.stderr }
+}
+
+fn cli_portable(exe: str, tmp: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let _ = cli_run(exe,tmp,true,["init","portable"])?
+    let cwd = "$tmp/portable"
+    let docs = "$cwd/docs"
+    let dist = "$cwd/dist"
+    std.sys.write_text("$docs/index.md","# Handbook\n\n[Read the guide](guide.md#first-steps)\n")?
+    std.sys.write_text("$docs/guide.md","# Guide\n\n## first steps\n\n[Home](index.md)\n\n```toml\n+++\n```\n")?
+    std.sys.write_text("$docs/draft.md","---\ndraft: true\n---\n# Unpublished\n")?
+    std.sys.write_text("$cwd/routes.txt","/\n/guide/#first-steps\n")?
+    let _ = cli_run(exe,cwd,true,["check","--routes","routes.txt"])?
+    let _ = cli_run(exe,cwd,true,["build"])?
+    let index = std.sys.Fs.read_text("$dist/index.html")?
+    cli_expect(index.contains("href=\"./guide/#first-steps\""),"missing guide link")?
+    cli_expect(std.sys.Fs.read_text("$dist/guide/index.html")?.contains("href=\"../\">Home</a>"),"missing home link")?
+    let search = std.sys.Fs.read_text("$dist/assets/search.json")?
+    cli_expect(search.contains("first-steps") && !search.contains("Unpublished"),"portable search")?
+    cli_expect(!std.sys.Fs.exists("$dist/draft")?,"published draft")?
+    let _ = cli_run(exe,cwd,true,["migrate","docs","migrated"])?
+    let _ = cli_run(exe,cwd,true,["check","migrated","--routes","routes.txt"])?
+    let _ = cli_run(exe,cwd,true,["build","migrated"])?
+    cli_expect(!std.sys.Fs.exists("$cwd/migrated/dist/draft")?,"migrated draft")?
+
+    // Never publish foreign metadata as article text, even during migration.
+    for input in ["+++\ndraft = true\n+++\n# Unpublished\n",
+                  "﻿+++\r\ntitle = \"Example\"\r\n+++\r\n# Example\r\n",
+                  "\n+++  \ndraft = true\n"] {
+        std.sys.write_text("$docs/draft.md",input)?
+        let rejected: Vec<Vec<str>> = [["check"],["build"],["migrate","docs","imported"]]
+        for args in rejected {
+            cli_expect(cli_run(exe,cwd,false,args)?.contains("draft.md: unsupported TOML frontmatter"),"missing TOML rejection")?
+        }
+        cli_expect(!std.sys.Fs.exists("$cwd/imported")? && !std.sys.Fs.exists("$dist/draft")?,"imported foreign metadata")?
+        cli_expect(std.sys.Fs.read_text("$dist/index.html")? == index,"index changed after rejection")?
+        cli_expect(std.sys.Fs.read_text("$dist/assets/search.json")? == search,"search changed after rejection")?
+    }
+}
+
+fn cli_diagrams(exe: str, cwd: str, previous: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let chart = std.enc.base64_str("flowchart LR\n A[\"Café\"] --> B",.Standard)
+    cli_expect(cli_run(exe,cwd,true,["--render-mermaid",chart])?.starts_with("<svg"),"worker SVG")?
+    let bytes = std.text.repeat("x",16385)
+    let lines = std.text.repeat("x\n",301)
+    for bad in ["!",std.enc.base64_str(bytes,.Standard),std.enc.base64_str(lines,.Standard)] {
+        let _ = cli_run(exe,cwd,false,["--render-mermaid",bad.clone()])?
+    }
+    let broken = "$cwd/docs/broken.md"
+    let diagram = "$cwd/dist/assets/diagram-0.svg"
+    let saved = std.sys.Fs.read(diagram)?
+    for source in ["notADiagram",bytes,lines] {
+        let message = if source == "notADiagram" { "invalid Mermaid" } else { "diagram too large" }
+        std.sys.write_text(broken,"# Broken\n\n```mermaid\n$source\n```\n")?
+        for command in ["check","build"] {
+            cli_expect(cli_run(exe,cwd,false,[command.clone()])?.contains("broken.md: $message"),"$command: expected $message")?
+        }
+        cli_expect(std.sys.Fs.read_text("$cwd/dist/index.html")? == previous,"diagram failure changed index")?
+        cli_expect(std.sys.Fs.read(diagram)? == saved,"diagram failure changed SVG")?
+        cli_expect(!std.sys.Fs.exists("$cwd/.blodbok-building")?,"leftover staging folder")?
+    }
+    std.sys.Fs.remove(broken)?
+}
+
+fn cli_demo(exe: str, tmp: str, version: str)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let cwd = "$tmp/project"
+    let _ = cli_run(exe,tmp,false,["demo","project","ignored"])?
+    cli_expect(!std.sys.Fs.exists(cwd)?,"created invalid demo")?
+    let _ = cli_run(exe,tmp,true,["demo","project"])?
+    cli_expect(cli_run(exe,cwd,true,[])?.contains("blodbok build"),"missing default help")?
+    let _ = cli_run(exe,cwd,true,["check"])?
+    std.sys.write_text("$cwd/routes.txt","/\n/cli/#validate\n")?
+    let _ = cli_run(exe,cwd,true,["check","--routes","routes.txt"])?
+    let rejected: Vec<Vec<str>> = [["build","--policy","private"],["build",".","--policy","private"],
+        ["check",".","--routes","routes.txt","extra"],["versions"],["verify-examples"],
+        ["serve"],["freshness"],["build",".","unexpected"]]
+    for args in rejected { let _ = cli_run(exe,cwd,false,args)? }
+    let dist = "$cwd/dist"
+    cli_expect(!std.sys.Fs.exists(dist)?,"invalid command published a site")?
+    for file in ["notes.txt","review.json","OFL-test.txt"] { std.sys.write_text("$cwd/docs/$file","test")? }
+    let draft = "$cwd/docs/draft.md"
+    std.sys.write_text(draft,"﻿---\ndraft : \"true\"\n---\n# Draft")?
+    let _ = cli_run(exe,cwd,true,["build"])?
+    check_example(dist)?
+    for file in ["notes.txt","review.json"] { cli_expect(!std.sys.Fs.exists("$dist/assets/media/$file")?,file)? }
+    cli_expect(std.sys.Fs.exists("$dist/assets/media/OFL-test.txt")?,"missing font licence")?
+    let home = "$dist/index.html"
+    let previous = std.sys.Fs.read_text(home)?
+    cli_expect(previous.contains("v$version"),"demo version")?
+    cli_expect(!std.sys.Fs.exists("$dist/draft")?,"demo draft exposed")?
+    std.sys.write_text(draft,"---\ndraft: false\ndraft: true\n---\n# Ambiguous")?
+    let _ = cli_run(exe,cwd,false,["build"])?
+    cli_expect(std.sys.Fs.read_text(home)? == previous,"ambiguous draft changed index")?
+    std.sys.Fs.remove(draft)?
+    cli_diagrams(exe,cwd,previous)?
+    for bad in ["policy = \"private\"","styles = 7","tabs = [1]", "logo = \"unknown.svg\"", "styles = [\"missing.css\"]", "edit_url = \"bad\""] {
+        std.sys.write_text("$cwd/blodbok.toml",bad)?
+        let _ = cli_run(exe,cwd,false,["build"])?
+        cli_expect(std.sys.Fs.read_text(home)? == previous,"invalid config changed index: $bad")?
+    }
+}
+
+fn task_cleanup(path: str) needs { std.sys.Fs } {
+    let _ = try std.sys.Fs.remove_tree(path)
+}
+
+fn cli_driver(cmd: std.sys.Command) needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let result = std.sys.Process.run_status(cmd)?
+    std.sys.Stdio.write_out(result.stdout)?
+    std.sys.Stdio.write_err_bytes(result.stderr)?
+    cli_expect(result.status is .Code { code: 0 },cmd.program)?
+}
+
+fn test_cli(smoke: bool) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let ext = if std.os.windows() { ".exe" } else { "" }
+    let exe = std.sys.Fs.resolve("target/blood/blodbok$ext")?
+    let tmp = task_temp("blodbok-blood")?
+    defer { task_cleanup(tmp) }
+    let version = ""
+    for line in std.sys.Fs.read_text("Cargo.toml")?.lines() {
+        if line.starts_with("version = \"") && line.ends_with("\"") && line.len() > 12 {
+            version = line[11..line.len()-1].clone()
+            break
+        }
+    }
+    cli_expect(!version.is_empty(),"missing Cargo version")?
+    cli_expect(cli_run(exe,tmp,true,["--version"])? == "blodbok $version\n","CLI version")?
+    cli_expect(cli_run(exe,tmp,true,["--help"])?.contains("Blood preview"),"CLI help")?
+    for file in ["blood/demo/blodbok.toml","example/blodbok.toml"] {
+        let found = false
+        for line in std.sys.Fs.read_text(file)?.lines() {
+            if line == "version = \"v$version\"" { found = true }
+        }
+        cli_expect(found,file)?
+    }
+    cli_portable(exe,tmp)?
+    cli_demo(exe,tmp,version)?
+    if smoke { return }
+
+    // Keep the independent Rust clients as black-box checks of the Blood CLI.
+    let env = Vec.new<str>()
+    for (key,value) in std.sys.Env.vars() {
+        if key != "CARGO_BIN_EXE_blodbok" { env.push("$key=$value") }
+    }
+    env.push("CARGO_BIN_EXE_blodbok=$exe")
+    for suite in ["cli","publishing"] {
+        let driver = "$tmp/$suite$ext"
+        let compile = std.sys.command("rustc")
+        compile.args = ["--edition=2024","--test","tests/$suite.rs","-o",driver.clone()]
+        compile.env = .Some(env.clone())
+        cli_driver(compile)?
+        cli_driver(std.sys.command(driver))?
+    }
+}

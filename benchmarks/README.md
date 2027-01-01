@@ -5,8 +5,8 @@ Compare timings only within one run, because machines differ between runs. None 
 ## Compare the current builds
 
 ```sh
-make build reference
-node scripts/compare-sites.mjs > results.json
+just build reference
+just compare > results.json
 ```
 
 This rebuilds the [example](../example/) 51 times with each executable, after five warm-ups. It fails if the two sites differ in files, assets or search targets. Pass another trusted public project folder to measure that instead. The timings and sizes are for the executables in `target/`.

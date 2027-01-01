@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Use `just` in place of `make` for source builds. Blood now drives asset generation, CLI checks, packaging, the standalone preview and benchmarks. The bootstrap uses Python 3.11+. Node.js remains for browser automation and reader syntax checks.
+
 ## 0.2.0-preview.4 — 1 January 2027
 
 The first versioned public preview includes source and a Linux x86-64 Blood executable for trusted public projects. It uses Blood 0.0.30 and requires glibc. The Rust compatibility build retains live reload and governed publishing.

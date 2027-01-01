@@ -22,6 +22,8 @@ It continues the plan from the predecessor repository, `eddacraft/fjord`, and ke
 | [Blood generator](./modules/native.aps.md) | NATIVE | In Progress | — |
 | [Section queries](./modules/query.aps.md) | NEXT | Draft | — |
 
+[NATIVE-007](./modules/native.aps.md#native-007-replace-make-and-migrate-the-development-scripts) records the Just migration and its verification obligations.
+
 ## Completed before the move
 
 | Items | Result |

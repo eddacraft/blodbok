@@ -18,14 +18,13 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b # v3.1.0
         with:
-          node-version: '24'
-          package-manager-cache: false
+          just-version: '1.46.0'
       - name: Build and check the illustrated manual
         run: |
           export BLOOD_CC="$(command -v clang)"
-          make
+          just
           export PATH="$PWD/target/blood:$PATH"
           blodbok demo handbook
           cat >> handbook/blodbok.toml <<'CONFIG'
