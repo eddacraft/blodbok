@@ -1,0 +1,5 @@
+Package {
+    name: "tasks"
+    src: "."
+    entry: "tasks.main"
+}

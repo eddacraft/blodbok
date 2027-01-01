@@ -13,7 +13,7 @@ The operator approved a public source prerelease and one Linux x86-64 Blood bina
 
 ## Blood development builds
 
-Use `make package` for local checks. The Linux development archive stays outside the Rust release directory and tag workflow. Its notices come from the pinned Blood compiler and the reader. A Blood release requires separate review of supported platforms, notices, diagram isolation, publication policy and the intended channel. Keep the Rust preview available while those decisions are open.
+Use `just package` for local checks. The Linux development archive stays outside the Rust release directory and tag workflow. Its notices come from the pinned Blood compiler and the reader. A Blood release requires separate review of supported platforms, notices, diagram isolation, publication policy and the intended channel. Keep the Rust preview available while those decisions are open.
 
 ## Release the Rust compatibility generator
 
@@ -25,10 +25,10 @@ Use `make package` for local checks. The Linux development archive stays outside
    cargo build --locked --release
    ./target/release/blodbok --version
    cargo run --locked --release -- check example
-   node scripts/package.mjs
+   just package-reference
    ```
 
-   To rehearse before a tag, match `RUN` to the successful Native checks **push** on `main` for the full `SHA`. Inspect the required job results and the three packaging logs. Check that each packaging step prints Node.js 24 or newer before the archive digest. The upload action has its own JavaScript runtime. Expect the draft job to be skipped. Download into a new directory and use Python 3.11+ to inspect the archives without extracting. Compare the resulting digests with the job logs. The archive check compares the packaged documents against Git and relies on the native jobs for executable behaviour.
+   To rehearse before a tag, match `RUN` to the successful Native checks **push** on `main` for the full `SHA`. Inspect the required job results and the three packaging logs. Check that each native job compiles the pinned Blood tools and prints the archive digest. The upload action has its own JavaScript runtime. Expect the draft job to be skipped. Download into a new directory and use Python 3.11+ to inspect the archives without extracting. Compare the resulting digests with the job logs. The archive check compares the packaged documents against Git and relies on the native jobs for executable behaviour.
 
    ```sh
    set -eu
@@ -40,7 +40,7 @@ Use `make package` for local checks. The Linux development archive stays outside
    ```
 
 3. **Prepare the draft.** With explicit tag authority, verify the remote tag is absent and push only `v<version>` at the accepted commit. Match the executable's version exactly. Confirm the remote tag resolves to that commit. Only a matching tag push through the existing workflow produces a usable draft. Check all native jobs again and confirm the draft job succeeded. On failure inspect the failed job and existing draft before retrying. Never move a released tag.
-4. **Inspect the download.** Download all draft assets into a fresh directory. Expect three distinct `blodbok-<version>-<rust-host>.tar.gz` archives and one `SHA256SUMS`. Compare the exact names and digests with the three native job outputs. On Linux run `sha256sum --check SHA256SUMS` with all three archives present. Require three successes. Inspect contents before extraction. Each archive contains only the matching executable, README, changelog, licence files, acknowledgements, third-party notices and Inter licence. Reject site data, credentials, fixtures or proprietary assets. The [packager](../scripts/package.mjs) checks the unpacked version, demo and check commands. Repeat on each corresponding platform with the downloaded binary. Do not infer static musl support from a native Linux build.
+4. **Inspect the download.** Download all draft assets into a fresh directory. Expect three distinct `blodbok-<version>-<rust-host>.tar.gz` archives and one `SHA256SUMS`. Compare the exact names and digests with the three native job outputs. On Linux run `sha256sum --check SHA256SUMS` with all three archives present. Require three successes. Inspect contents before extraction. Each archive contains only the matching executable, README, changelog, licence files, acknowledgements, third-party notices and Inter licence. Reject site data, credentials, fixtures or proprietary assets. The [packager](../scripts/tasks/archive.blood) checks the unpacked version, demo and check commands. Repeat on each corresponding platform with the downloaded binary. Do not infer static musl support from a native Linux build.
 5. **Publish and confirm.** Only with publication approval, set the reviewed channel and notes and publish the verified draft. Recheck the visible release, tag SHA, asset list and downloaded digests as the intended reader. Retain the evidence and prior known-good release reference. For a defect, pause distribution, direct consumers to the last approved version and follow the release owner's withdrawal or superseding-version decision. Keep the original evidence and use a fresh version for changed bytes.
 
 A documentation host cutover is a separate decision. It is outside this generator release.

@@ -1,0 +1,49 @@
+namespace tasks
+
+// The bootstrapper has checked both archives and owns scratch cleanup.
+// All tools inherit BLOOD_OFFLINE=1, with no source-tree compiler store.
+priv fn build_step(scratch: str, argv: Vec<str>) needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let command = std.sys.argv_command(argv)
+    command.stdout = .Capture
+    std.sys.in_dir(mut command, scratch)
+    let result = std.sys.Process.run_status(command)?
+    std.sys.Stdio.write_out(result.stdout)?
+    if !result.stderr.is_empty() { std.sys.Stdio.eprintln(result.stderr) }
+    if !(result.status is .Code { code: 0 }) { fail std.sys.io(.Denied, "build failed: ${argv[0]}") }
+}
+
+fn build_cli(scratch: str, compiler: str, host: str, sources: str)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let windows = host == "windows-x86_64"
+    let bin = if windows { "blodbok.exe" } else { "blodbok" }
+    let prefix = (std.path.file_name_in(std.path.host_flavor(), sources) ?? fail std.sys.io(.Denied, sources)).replace("-src.tar.gz", "")
+    let extract: Vec<str> = ["tar", "xf", sources.clone(), "--strip-components=1"]
+    for name in ["md", "html", "ansi", "syntax", "mermaid", "toml", "color", "xml"] {
+        extract.push("$prefix/pkg/$name")
+    }
+    build_step(scratch, extract)?
+    let native = "$scratch/native"
+    std.sys.Fs.make_dir_all(native)?
+    for file in std.sys.Fs.list("blood")? {
+        if file.name.ends_with(".blood") {
+            std.sys.Fs.write("$native/${file.name}", std.sys.Fs.read("blood/${file.name}")?)?
+        }
+    }
+    emit("$scratch/workspace.blood", "Workspace { members: [\"pkg/*\", \"native\"] }\n")?
+    bundle_reader(native)?
+    bundle_demo(native)?
+    build_step(scratch, [compiler.clone(), "--version"])?
+    build_step(scratch, [compiler.clone(), "check", "native/"])?
+    build_step(scratch, [compiler.clone(), "build", "native.main", "--release", "--opt", "s", "-o", bin.clone()])?
+    if !windows {
+        let flag = if host == "macos-arm64" { "-x" } else { "--strip-all" }
+        build_step(scratch, ["strip", flag, bin.clone()])?
+    }
+    build_step(scratch, ["$scratch/$bin", "--version"])?
+    std.sys.Fs.make_dir_all("target/blood")?
+    for file in ["LICENSE", "THIRD-PARTY-NOTICES.md", "UNICODE-LICENSE.txt"] {
+        std.sys.Fs.write("target/blood/BLOOD-$file", std.sys.Fs.read("$scratch/tool/$file")?)?
+    }
+    std.sys.Fs.rename("$scratch/$bin", "target/blood/$bin")?
+    std.sys.Stdio.write_out("Built target/blood/$bin\n")?
+}

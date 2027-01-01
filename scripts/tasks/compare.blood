@@ -1,0 +1,138 @@
+namespace tasks
+
+// Resolve each binary before switching directories. Timeout covers one
+// complete build, including child processes, never an entire sample set.
+fn cmp_build(bin: str, cwd: str) -> u64 needs { std.sys.Process, std.sys.Clock } fails { std.sys.IoError } {
+    let cmd = std.sys.command(bin)
+    std.sys.arg(mut cmd, "build")
+    std.sys.in_dir(mut cmd, cwd)
+    std.sys.timeout(mut cmd, 30000000000u64)
+    let start = std.sys.Clock.now()
+    let result = std.sys.Process.run_status(cmd)?
+    let elapsed = std.sys.Clock.now() - start
+    if result.timed_out { fail std.sys.io(.TimedOut, bin) }
+    if !(result.status is .Code { code: 0 }) { fail std.sys.io(.Denied, "$bin: ${result.stderr}") }
+    elapsed
+}
+
+fn cmp_files(root: str, prefix: str, mut files: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for entry in std.sys.Fs.list("$root/$prefix")? {
+        let path = "$prefix${entry.name}"
+        if entry.kind is .Dir { cmp_files(root, "$path/", mut files)? }
+        else if entry.kind is .File { files.push(path) }
+        else { fail std.sys.io(.Denied, path) }
+    }
+}
+
+fn cmp_inputs(input: str, cwd: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let files: Vec<str> = ["blodbok.toml"]
+    cmp_files(input, "docs/", mut files)?
+    std.sys.Fs.create_dir(cwd)?
+    std.sys.Fs.create_dir("$cwd/docs")?
+    for file in files {
+        let path = "$cwd/$file"
+        std.sys.Fs.make_dir_all(std.path.parent(path) ?? cwd)?
+        let _ = std.sys.Fs.copy_file("$input/$file", path)?
+    }
+}
+
+fn cmp_targets(root: str) -> Vec<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let index = "$root/assets/search.json"
+    let raw = std.sys.Fs.read_text(index)?
+    let rows = std.json.decode<Vec<Vec<str>>>(raw) catch { _ => fail std.sys.io(.Invalid, index) }
+    if rows.is_empty() { fail std.sys.io(.Invalid, index) }
+    let targets = Vec.new<Vec<str>>()
+    for row in rows {
+        if row.len() != 5 { fail std.sys.io(.Invalid, index) }
+        let url = row[0].clone()
+        let pos = url.find("#") ?? url.len()
+        let route = url[0..pos].clone()
+        if route.contains("..") || route.contains("\\") { fail std.sys.io(.Denied, url) }
+        let html = std.sys.Fs.read_text("$root/${route}index.html")?
+        if pos + 1 < url.len() && !html.contains("id=\"${url[pos+1..]}\"") { fail std.sys.io(.Invalid, url) }
+        targets.push([url.clone(), row[1].clone(), row[2].clone(), row[4].clone()])
+    }
+    targets
+}
+
+fn cmp_outputs(a: str, b: str) -> (u64, u64) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let left = Vec.new<str>()
+    let right = Vec.new<str>()
+    cmp_files(a, "", mut left)?
+    cmp_files(b, "", mut right)?
+    left.sort()
+    right.sort()
+    if left != right { fail std.sys.io(.Invalid, "output paths differ") }
+    let targets = cmp_targets(a)?
+    if targets != cmp_targets(b)? { fail std.sys.io(.Invalid, "search targets differ") }
+    for file in left {
+        if file.ends_with(".html") || file == "assets/search.json" { continue }
+        if file.starts_with("assets/diagram-") && file.ends_with(".svg") && file.len() > 19 && pkg_chars(file[15..file.len()-4].clone(), "") {
+            for dir in [a.clone(), b.clone()] {
+                if !std.sys.Fs.read_text("$dir/$file")?.contains("<svg") { fail std.sys.io(.Invalid, "$dir/$file") }
+            }
+        } else if std.sys.Fs.read("$a/$file")? != std.sys.Fs.read("$b/$file")? {
+            fail std.sys.io(.Invalid, "asset differs: $file")
+        }
+    }
+    (left.len(), targets.len())
+}
+
+@derive(std.Json)
+struct CmpResult {
+    version: str,
+    bytes: u64,
+    medianMs: f64,
+    p95Ms: f64,
+    ms: Vec<f64>,
+}
+
+fn cmp_report(bin: str, samples: Vec<u64>) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    if samples.len() != 51 { fail std.sys.io(.Invalid, "expected 51 timings") }
+    let sorted = samples.clone()
+    sorted.sort()
+    let ms = Vec.new<f64>()
+    for ns in samples { ms.push(ns.to_f64() / 1000000.0) }
+    std.json.encode(CmpResult {
+        version: pkg_run(bin, ["--version"])?,
+        bytes: std.sys.Fs.stat(bin)?.len,
+        medianMs: sorted[25].to_f64() / 1000000.0,
+        p95Ms: sorted[48].to_f64() / 1000000.0,
+        ms,
+    })
+}
+
+fn compare_sites(input: str) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let work = pkg_temp(std.sys.temp_dir(), "blodbok-pair")?
+    defer { let _ = try std.sys.Fs.remove_tree(work) }
+    let exe = if std.os.target() is .Windows { "blodbok.exe" } else { "blodbok" }
+    let rust = std.sys.Fs.resolve("target/release/$exe")?
+    let blood = std.sys.Fs.resolve("target/blood/$exe")?
+    let a = "$work/release"
+    let b = "$work/blood"
+    cmp_inputs(input, a)?
+    cmp_inputs(input, b)?
+    let _ = cmp_build(rust, a)?
+    let _ = cmp_build(blood, b)?
+    let (files, targets) = cmp_outputs("$a/dist", "$b/dist")?
+    let left = Vec.new<u64>()
+    let right = Vec.new<u64>()
+    // Five warm-ups starting with Blood, then 51 alternating measured pairs.
+    for i in 0u64..56u64 {
+        let x = 0u64
+        let y = 0u64
+        if i % 2 == 0 {
+            y = cmp_build(blood, b)?
+            x = cmp_build(rust, a)?
+        } else {
+            x = cmp_build(rust, a)?
+            y = cmp_build(blood, b)?
+        }
+        if i >= 5 { left.push(x); right.push(y) }
+    }
+    let (final_files, final_targets) = cmp_outputs("$a/dist", "$b/dist")?
+    if files != final_files || targets != final_targets { fail std.sys.io(.Invalid, "benchmark output changed") }
+    let r = cmp_report(rust, left)?
+    let s = cmp_report(blood, right)?
+    std.sys.Stdio.write_out("{\"files\":$files,\"searchTargets\":$targets,\"results\":[$r,$s]}\n")?
+}

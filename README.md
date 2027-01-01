@@ -50,12 +50,12 @@ Open [localhost:8000](http://localhost:8000/). To change a page, edit it under `
 
 ## Build from source
 
-On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and Clang 16 or later. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
+On x86-64 Linux, install Git, [Just](https://just.systems/) 1.46, Python 3.11 or later, curl, tar, binutils and Clang 16 or later. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
 
 ```sh
-git clone --branch v0.2.0-preview.4 --depth 1 https://github.com/eddacraft/blodbok.git
+git clone --depth 1 https://github.com/eddacraft/blodbok.git
 cd blodbok
-make
+just
 export PATH="$PWD/target/blood:$PATH"
 blodbok --version
 ```
@@ -113,7 +113,7 @@ This repository holds two implementations. **Blood is the primary one**, and eve
 
 | | Blood | Rust |
 | --- | --- | --- |
-| Build it with | `make` | `make reference` |
+| Build it with | `just` | `just reference` |
 | Executable | `target/blood/blodbok` | `target/release/blodbok` |
 | `init`, `demo`, `check`, `build`, `migrate` | yes | yes |
 | Live reload with `blodbok serve` | no | yes |
@@ -131,20 +131,20 @@ See the [Rust compatibility preview](RUST.md) for its commands and full referenc
 
 ## Develop
 
-Blood sources are in [blood/](blood/), the reader interface in [web/](web/) and the Rust build in [src/](src/). Node and the compiler are build tools only.
+Blood sources are in [blood/](blood/), the reader interface in [web/](web/) and the Rust build in [src/](src/). Run `just --list` to discover the recipes. CI uses Just 1.46.0.
 
 | Command | What it runs |
 | --- | --- |
-| `make` | Build the Blood executable |
-| `make smoke` | Build, then check the demo, commands, search targets, diagrams and failed builds. Needs no Rust. |
-| `make test` | The smoke checks plus the CLI and publishing tests. Needs rustc 1.100.0. |
-| `make package` | Make a local development archive with its checksum and notices. This is not a release. |
-| `make reference` | Build the Rust executable |
+| `just` | Build the Blood executable |
+| `just smoke` | Build, then check the demo, commands, search targets, diagrams and failed builds. Needs no Rust. |
+| `just test` | The smoke checks plus the CLI and publishing tests. Needs rustc 1.100.0. |
+| `just package` | Make a local development archive with its checksum and notices. This is not a release. |
+| `just reference` | Build the Rust executable |
 
 <details>
 <summary>How the Blood build works</summary>
 
-[scripts/build.mjs](scripts/build.mjs) verifies the Blood 0.0.30 compiler and source archives against pinned SHA-256 digests and caches them in `target/cache/`. It creates a temporary offline workspace, embeds the reader and demo, and installs `target/blood/blodbok`. Without Make, run `node scripts/build.mjs`. On Windows the executable is `blodbok.exe`.
+[scripts/bootstrap.py](scripts/bootstrap.py) verifies the Blood 0.0.30 compiler and source archives against pinned SHA-256 digests and caches them in `target/cache/`. It compiles [the Blood tools](scripts/tasks/) in an isolated workspace. They embed the reader and demo, build offline and install `target/blood/blodbok`. Python handles compiler bootstrap and scratch cleanup. On Windows install Python as `python` and use Git Bash for Just. On Windows the executable is `blodbok.exe`.
 
 The [example](example/) manual is a shared fixture for both builds. [Demo overrides](blood/demo/) replace the pages that differ in the Blood CLI. `plans/verification/` holds synthetic test fixtures, not product documentation.
 
@@ -153,7 +153,7 @@ The [example](example/) manual is a shared fixture for both builds. [Demo overri
 <details>
 <summary>Compare the two builds</summary>
 
-Build both with `make build reference`, then run `node scripts/compare-sites.mjs`. It uses the example, or a trusted public project folder given as the first argument. The driver works on isolated copies and checks the output file list, static assets, search targets and diagram presence. It then records 51 alternating rebuilds per binary after warm-up, checks the outputs again, and prints timings and binary sizes. Rendering still needs a visual review. See [benchmarks](benchmarks/README.md) for how to measure and report results.
+Build both with `just build reference`, then run `just compare`. It uses the example, or a trusted public project folder given as the first argument. The driver works on isolated copies and checks the output file list, static assets, search targets and diagram presence. It then records 51 alternating rebuilds per binary after warm-up, checks the outputs again, and prints timings and binary sizes. Rendering still needs a visual review. See [benchmarks](benchmarks/README.md) for how to measure and report results.
 
 </details>
 

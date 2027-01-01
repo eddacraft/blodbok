@@ -1,0 +1,73 @@
+namespace tasks
+
+// Contract shared by the Rust example and Blood demo. A search hit must
+// identify a rendered page, and a fragment must identify an element on it.
+fn example_word(c: u8) -> bool {
+    c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+}
+
+fn example_route(route: str) -> bool {
+    if route.is_empty() { return true }
+    if !route.ends_with("/") || route.starts_with("/") || route.contains("//") { return false }
+    for i in 0u64..route.len() {
+        let c = route.byte(i)
+        if !example_word(c) && c != '-' && c != '/' { return false }
+    }
+    true
+}
+
+fn example_tag(html: str, tag: str) -> bool {
+    let start = 0u64
+    while start < html.len() {
+        let at = html.find_from(tag,start) ?? return false
+        start = at + tag.len()
+        if start == html.len() || !example_word(html.byte(start)) { return true }
+    }
+    false
+}
+
+fn example_diagram(name: str) -> bool {
+    if !name.starts_with("diagram-") || !name.ends_with(".svg") || name.len() <= 12 { return false }
+    for i in 8u64..name.len()-4 {
+        if name.byte(i) < '0' || name.byte(i) > '9' { return false }
+    }
+    true
+}
+
+fn check_example(root: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    for file in ["index.html", "404.html", "assets/blodbok.css", "assets/blodbok.js"] {
+        if std.sys.Fs.read_text("$root/$file")?.trim().is_empty() { fail std.sys.io(.Invalid,"Empty output: $file") }
+    }
+    let diagrams = 0u64
+    for entry in std.sys.Fs.list("$root/assets")? {
+        if example_diagram(entry.name) {
+            let file = "$root/assets/${entry.name}"
+            if !example_tag(std.sys.Fs.read_text(file)?,"<svg") { fail std.sys.io(.Invalid,file) }
+            diagrams += 1
+        }
+    }
+    if diagrams == 0 { fail std.sys.io(.Invalid,"Missing rendered Mermaid diagram") }
+
+    let raw = std.sys.Fs.read_text("$root/assets/search.json")?
+    let rows = std.json.decode<Vec<Vec<str>>>(raw) catch { _ => fail std.sys.io(.Invalid,"Invalid search index") }
+    let pages = Map.new<str,str>()
+    for row in rows {
+        if row.len() < 2 || row[1].trim().is_empty() { fail std.sys.io(.Invalid,"Missing page title") }
+        let url = row[0]
+        let cut = url.find("#") ?? url.len()
+        let route = url[0..cut].clone()
+        if !example_route(route) { fail std.sys.io(.Invalid,"Invalid route: $url") }
+        if !pages.contains(route) {
+            let html = std.sys.Fs.read_text("$root/${route}index.html")?
+            if !example_tag(html,"<h1") { fail std.sys.io(.Invalid,"Missing heading: $url") }
+            pages.insert(route.clone(),html)
+        }
+        if cut+1 < url.len() {
+            let anchor = url[cut+1..].clone()
+            let page = pages.get_view(route) ?? fail std.sys.io(.Invalid,url)
+            if !page.contains("id=\"$anchor\"") { fail std.sys.io(.Invalid,"Missing search target: $url") }
+        }
+    }
+    if !pages.contains("") { fail std.sys.io(.Invalid,"Home page missing from search") }
+    std.sys.Stdio.write_out("Checked ${pages.len()} pages, ${rows.len()} search results and $diagrams diagrams\n")?
+}

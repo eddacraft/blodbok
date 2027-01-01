@@ -10,7 +10,7 @@ By contributing, you agree that your contribution is licensed under the [Apache 
 
 ## Checks
 
-From a clean checkout:
+Install Just 1.46, Python 3.11+, Clang and the archive tools listed in the README. From a clean checkout:
 
 ```sh
 cargo fmt --check
@@ -18,13 +18,13 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo run --locked -- check example
 cargo run --locked -- build example
-node scripts/check-example.mjs
+just check-example
 ```
 
-Blood changes also need Clang and the pinned compiler described in the README:
+Run the Blood CLI and publishing contracts with the pinned compiler:
 
 ```sh
-make test
+just test
 ```
 
 Keep `Cargo.lock` unchanged unless the change updates a dependency on purpose.

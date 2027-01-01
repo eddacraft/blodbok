@@ -1,0 +1,151 @@
+namespace tasks
+
+fn pkg_run(bin: str, args: Vec<str>) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    let cmd = std.sys.command(bin)
+    for arg in args { std.sys.arg(mut cmd, arg) }
+    let result = std.sys.Process.run_status(cmd)?
+    if !(result.status is .Code { code: 0 }) || result.timed_out {
+        fail std.sys.io(.Denied, "$bin: ${result.stderr}")
+    }
+    result.stdout.trim().clone()
+}
+
+fn pkg_temp(parent: str, prefix: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let (pid, nonce) = std.sys.Fs.temp_seed(prefix)
+    let path = "$parent/$prefix-$pid-$nonce"
+    std.sys.Fs.create_dir_mode(path, 448u32)?
+    path
+}
+
+fn pkg_chars(s: str, extra: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c >= '0' && c <= '9' { continue }
+        if c > 127 || !extra.contains(s[i..i+1].clone()) { return false }
+    }
+    true
+}
+
+fn pkg_version(v: str) -> bool {
+    let sep = v.find("-") ?? v.len()
+    let n = 0u64
+    let core = v[0..sep].clone()
+    for field in core.split(".") {
+        if !pkg_chars(field.clone(), "") { return false }
+        n += 1
+    }
+    n == 3 && (sep == v.len() || pkg_chars(v[sep+1..].clone(), "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_.-"))
+}
+
+fn pkg_rights(name: str) -> bool {
+    if !name.starts_with("LICENSE") && !name.starts_with("LICENCE") { return false }
+    if name.len() == 7 { return true }
+    (name.byte(7) == '-' || name.byte(7) == '.') && pkg_chars(name[8..].clone(), "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-")
+}
+
+fn pkg_target(arg: str) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    if arg == "--blood" {
+        if std.os.target() is .Windows { return "win32-x64" }
+        if std.os.target() is .MacOs { return "darwin-arm64" }
+        return if std.os.host_cpu() is .Aarch64 { "linux-arm64" } else { "linux-x64" }
+    }
+    if !arg.is_empty() { return arg.clone() }
+    let info = pkg_run("rustc", ["-vV"])?
+    for line in info.lines() {
+        if line.starts_with("host: ") { return line[6..].trim().clone() }
+    }
+    fail std.sys.io(.Denied, "missing Rust host")
+}
+
+fn package_cli(arg: str) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let blood = arg == "--blood"
+    let target = pkg_target(arg)?
+    if !pkg_chars(target, "abcdefghijklmnopqrstuvwxyz_-") { fail std.sys.io(.Denied, "invalid target: $target") }
+    let exe = if std.os.target() is .Windows { "blodbok.exe" } else { "blodbok" }
+    let output = if blood { "target/blood" } else { "release" }
+    let binary = if blood { "$output/$exe" } else if arg.is_empty() { "target/release/$exe" } else { "target/$arg/release/$exe" }
+    let version = ""
+    let manifest = std.sys.Fs.read_text("Cargo.toml")?
+    for line in manifest.lines() {
+        if line.starts_with("version = \"") && line.ends_with("\"") && line.len() > 12 {
+            version = line[11..line.len()-1].clone()
+            break
+        }
+    }
+    if !pkg_version(version) || pkg_run(binary, ["--version"])? != "blodbok $version" {
+        fail std.sys.io(.Denied, "binary version must match Cargo.toml")
+    }
+    if blood && !pkg_run(binary, ["--help"])?.contains("Blood preview") {
+        fail std.sys.io(.Denied, "expected the Blood executable")
+    }
+    if (std.sys.Env.var("GITHUB_REF_TYPE") ?? "") == "tag" && (std.sys.Env.var("GITHUB_REF_NAME") ?? "") != "v$version" {
+        fail std.sys.io(.Denied, "tag must match the binary")
+    }
+
+    let name = "blodbok-$version-$target"
+    let archive = "$name.tar.gz"
+    std.sys.Fs.make_dir_all(output)?
+    let tmp = pkg_temp(output, "work")?
+    defer { let _ = try std.sys.Fs.remove_tree(tmp) }
+    let dir = "$tmp/$name"
+    std.sys.Fs.create_dir(dir)?
+    let ack = if blood { "blood/ACKNOWLEDGEMENTS.md" } else { "ACKNOWLEDGEMENTS.md" }
+    let marker = if blood { "# blodbok Blood acknowledgements" } else { "<!-- BEGIN AUTO-GENERATED rust -->" }
+    let notices = std.sys.Fs.read_text(ack)?
+    if !notices.contains(marker) || (!blood && !notices.contains("## Crate inventory")) {
+        fail std.sys.io(.Denied, "missing acknowledgements")
+    }
+    let bytes = std.sys.Fs.read(binary)?
+    if std.bytes.find(bytes.view_of(), 0, bytes.len(), marker) < bytes.len() {
+        fail std.sys.io(.Denied, "acknowledgements must stay outside the executable")
+    }
+    if std.sys.Fs.stat("LICENSE")?.len == 0 { fail std.sys.io(.Denied, "empty LICENSE") }
+    let _ = std.sys.Fs.copy_file(if blood { "blood/README.md" } else { "RUST.md" }, "$dir/README.md")?
+    let _ = std.sys.Fs.copy_file(ack, "$dir/ACKNOWLEDGEMENTS.md")?
+    if blood {
+        let _ = std.sys.Fs.copy_file("example/docs/brand/OFL-JetBrainsMono.txt", "$dir/OFL-JetBrainsMono.txt")?
+        for file in ["BLOOD-LICENSE", "BLOOD-UNICODE-LICENSE.txt", "BLOOD-THIRD-PARTY-NOTICES.md"] {
+            let _ = std.sys.Fs.copy_file("$output/$file", "$dir/$file")?
+        }
+    } else {
+        let _ = std.sys.Fs.copy_file("THIRD-PARTY-NOTICES.txt", "$dir/THIRD-PARTY-NOTICES.txt")?
+    }
+    let _ = std.sys.Fs.copy_file("CHANGELOG.md", "$dir/CHANGELOG.md")?
+    for entry in std.sys.Fs.list(".")? {
+        if pkg_rights(entry.name) {
+            let _ = std.sys.Fs.copy_file(entry.name, "$dir/${entry.name}")?
+        }
+    }
+    let _ = std.sys.Fs.copy_file("web/Inter-OFL.txt", "$dir/Inter-OFL.txt")?
+    let _ = std.sys.Fs.copy_file(binary, "$dir/$exe")?
+    if blood && std.os.target() is .Linux {
+        let _ = pkg_run("chmod", ["755", dir.clone(), "$dir/$exe"])?
+        let args: Vec<str> = ["644"]
+        for entry in std.sys.Fs.list(dir)? {
+            if entry.name != exe { args.push("$dir/${entry.name}") }
+        }
+        let _ = pkg_run("chmod", args)?
+    }
+
+    // Publish only after the extracted executable and notices pass.
+    let staged = "$tmp/$archive"
+    let _ = pkg_run("tar", ["-czf", staged.clone(), "-C", tmp.clone(), name.clone()])?
+    let digest = std.enc.hex_32(std.crypto.sha256(std.sys.Fs.read(staged)?.view_of()))
+    let unpacked = "$tmp/unpacked"
+    std.sys.Fs.create_dir(unpacked)?
+    let _ = pkg_run("tar", ["-xzf", staged.clone(), "-C", unpacked.clone()])?
+    for entry in std.sys.Fs.list(dir)? {
+        if std.sys.Fs.read("$unpacked/$name/${entry.name}")? != std.sys.Fs.read("$dir/${entry.name}")? {
+            fail std.sys.io(.Denied, "archive content differs: ${entry.name}")
+        }
+    }
+    let extracted = "$unpacked/$name/$exe"
+    if pkg_run(extracted, ["--version"])? != "blodbok $version" { fail std.sys.io(.Denied, "archive version") }
+    let _ = pkg_run(extracted, ["demo", "$unpacked/sample"])?
+    let _ = pkg_run(extracted, ["check", "$unpacked/sample"])?
+    let dest = "$output/$archive"
+    std.sys.Fs.rename(staged, dest)?
+    std.sys.write_text("$dest.sha256", "$digest  $archive\n")?
+    std.sys.Stdio.write_out("$dest $digest\n")?
+}

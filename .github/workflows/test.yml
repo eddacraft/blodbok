@@ -33,6 +33,9 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b # v3.1.0
+        with:
+          just-version: '1.46.0'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -43,9 +46,14 @@ jobs:
           clang --version
           test "$(clang -dumpversion | cut -d. -f1)" -ge 16
           export BLOOD_CC="$(command -v clang)"
-          make test
+          just test
           python3 scripts/test-diagram-worker.py
-          node scripts/package.mjs --blood
+          if GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v0.invalid target/tasks package --blood; then
+            echo "Accepted a mismatched release tag" >&2
+            exit 1
+          fi
+          target/tasks package --blood
+          (cd target/blood && sha256sum --check *.tar.gz.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blood-dev-linux-x64
@@ -60,7 +68,7 @@ jobs:
         run: |
           cargo metadata --locked --no-deps --format-version 1 |
             jq -e '.packages[] | select(.name == "blodbok-docs" and .license == "Apache-2.0") | .version'
-          for file in web/*.js scripts/*.mjs scripts/*.cjs; do
+          for file in web/*.js scripts/offline/browser.mjs scripts/browser.cjs; do
             node --check "$file"
           done
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -69,7 +77,9 @@ jobs:
         run: |
           cargo run --locked -- check example
           cargo run --locked -- build example
-          node scripts/check-example.mjs
+          target/tasks check-example
+          target/tasks preview "$RUNNER_TEMP/blodbok.html"
+          test -s "$RUNNER_TEMP/blodbok.html"
   acknowledgements:
     name: Acknowledgements freshness
     runs-on: ubuntu-latest
@@ -132,22 +142,25 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b # v3.1.0
+        with:
+          just-version: '1.46.0'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name == 'workflow_dispatch' && (inputs.offline_inventory != '' || inputs.offline_revision != '')
         with:
           node-version: '24'
           package-manager-cache: false
       - name: Check Blood demo on native hosts
         if: runner.os != 'Linux'
         run: |
-          node scripts/build.mjs && node scripts/test-blood.mjs --smoke
+          just smoke
       - if: runner.os != 'Linux'
         run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked --release
       - run: cargo run --locked --release -- check example
       - name: Package the Rust compatibility executable
         run: |
-          node --version
-          node scripts/package.mjs
+          just package-reference
       - name: Observe the private offline reader
         if: github.event_name == 'workflow_dispatch' && (inputs.offline_inventory != '' || inputs.offline_revision != '')
         shell: bash

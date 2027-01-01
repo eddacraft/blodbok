@@ -24,14 +24,14 @@ Expect `blodbok 0.2.0-preview.4`. The PATH change lasts for this shell. If your 
 
 ## Build from source
 
-On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and Clang 16 or later. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
+On x86-64 Linux, install Git, [Just](https://just.systems/) 1.46, Python 3.11 or later, curl, tar, binutils and Clang 16 or later. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
 
 Clone the [blodbok repository](https://github.com/eddacraft/blodbok) and build the preview.
 
 ```sh
-git clone --branch v0.2.0-preview.4 --depth 1 https://github.com/eddacraft/blodbok.git
+git clone --depth 1 https://github.com/eddacraft/blodbok.git
 cd blodbok
-make
+just
 export PATH="$PWD/target/blood:$PATH"
 blodbok --version
 ```
