@@ -122,7 +122,7 @@ Blood sources are in [blood/](blood/), the reader interface in [web/](web/) and 
 <details>
 <summary>How the Blood build works</summary>
 
-[scripts/build.mjs](scripts/build.mjs) verifies the Blood 0.0.28 compiler and source archives against pinned SHA-256 digests and caches them in `target/cache/`. It creates a temporary offline workspace, embeds the reader and demo, and installs `target/blood/blodbok`. Without Make, run `node scripts/build.mjs`. On Windows the executable is `blodbok.exe`.
+[scripts/build.mjs](scripts/build.mjs) verifies the Blood 0.0.30 compiler and source archives against pinned SHA-256 digests and caches them in `target/cache/`. It creates a temporary offline workspace, embeds the reader and demo, and installs `target/blood/blodbok`. Without Make, run `node scripts/build.mjs`. On Windows the executable is `blodbok.exe`.
 
 The [example](example/) manual is a shared fixture for both builds. [Demo overrides](blood/demo/) replace the pages that differ in the Blood CLI. `plans/verification/` holds synthetic test fixtures, not product documentation.
 

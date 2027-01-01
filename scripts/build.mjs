@@ -7,12 +7,12 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const version = '0.0.28'
+const version = '0.0.30'
 const hosts = {
-  'linux-x64': ['linux-x86_64', '6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b'],
-  'linux-arm64': ['linux-arm64', '657610f36a2c0b04148a651f2f1308f58ef304e11f2991a4b7e0ad2207db1bce'],
-  'darwin-arm64': ['macos-arm64', '67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1'],
-  'win32-x64': ['windows-x86_64', '096ab95093b94792736121437f43f5eed7a240d14030196c126db79dd1f6aa0b'],
+  'linux-x64': ['linux-x86_64', '634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab'],
+  'linux-arm64': ['linux-arm64', 'db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387'],
+  'darwin-arm64': ['macos-arm64', '302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed'],
+  'win32-x64': ['windows-x86_64', 'cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec'],
 }
 const key = process.platform + '-' + process.arch
 if (!Object.hasOwn(hosts, key)) throw Error('No pinned Blood compiler for ' + key)
@@ -43,7 +43,7 @@ try {
   const compiler = archive(name,'https://github.com/anomalyco/blood/releases/download/v'+version+'/'+name,digest)
   const sources = archive('blood-'+version+'-src.tar.gz',
     'https://codeload.github.com/anomalyco/blood/tar.gz/refs/tags/v'+version,
-    'e17887a617fc51a5b75e21d86ca3c5bb9fe53cf51bafbd142d64c20af16fdb31')
+    '29e0f3b40f6ef090eb334f1909a25c95c7194065a64277b2a367e8b742040b26')
   for (const dir of ['tool','native','pkg']) mkdirSync(join(temp,dir))
   run('tar','xf',compiler,'-C','tool')
   const packages = ['md','html','ansi','syntax','mermaid','toml','color','xml']
