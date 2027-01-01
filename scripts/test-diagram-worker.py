@@ -19,8 +19,17 @@ def interrupt_worker(parent, sig):
                 try:
                     args = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
                     if args[1:2] == [b"--render-mermaid"] and pid in children.read_text().split():
-                        signal.pidfd_send_signal(fd, sig)
-                        return int(pid)
+                        # A successful signal send can race with worker exit.
+                        # Confirm a live, stopped worker before timing or killing it.
+                        signal.pidfd_send_signal(fd, signal.SIGSTOP)
+                        while time.monotonic() < deadline:
+                            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+                            if state in ("Z", "X"):
+                                break
+                            if state == "T":
+                                if sig == signal.SIGKILL:
+                                    signal.pidfd_send_signal(fd, sig)
+                                return int(pid)
                 finally:
                     os.close(fd)
             except (ProcessLookupError, FileNotFoundError):
