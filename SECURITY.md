@@ -14,7 +14,7 @@ Include the affected version or commit, the platform, and the smallest reproduct
 
 ## Scope
 
-blodbok builds static sites from a project tree. Use trusted input only. Neither build sandboxes hostile Markdown, Mermaid or assets. The Rust build renders each diagram in a child process with time and size limits, which contains crashes but is not a security boundary. The Blood build renders diagrams in process without a time limit.
+blodbok builds static sites from a project tree. Use trusted input only. Neither build sandboxes hostile Markdown, Mermaid or assets. Both builds render diagrams in child processes with time and size limits. A worker can still consume memory and has the same permissions as the caller. Blood passes diagram source as a base64 command-line argument, which can be visible to local process monitors.
 
 Ordinary builds copy supported files from `docs/`, including media linked only by drafts. Keep private material outside the project.
 

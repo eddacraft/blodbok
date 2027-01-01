@@ -22,7 +22,7 @@ This was the last matched run before Blood became the primary build. Both execut
 | 15 pages, no diagrams | 7.379 | 6.906 | 7.765 | 7.174 |
 | Example manual, three diagrams | 8.418 | 4.877 | 9.350 | 5.126 |
 
-The Rust executable was 4,956,792 bytes and the Blood executable was 2,554,272. The Rust build has more commands. It also starts a child process for each distinct diagram, while Blood renders diagrams in process, so the diagram result is not like for like.
+The Rust executable was 4,956,792 bytes and the Blood executable was 2,554,272. The Rust build has more commands. At the time of this comparison only Rust started a child process for each distinct diagram. Both builds now use child processes.
 
 ## Blood release history
 

@@ -85,9 +85,7 @@ fn boxes(raw: str, base: str, source: str, mut diagrams: Vec<str>) -> str fails 
         let block = code_box(header,lines)
         out.push(raw[i..start])
         if lang == "mermaid" {
-            let count = 0u64
-            for _ in code.lines() { count += 1 }
-            if code.len() > 16384 || count > 300 { fail std.sys.io(.Denied,"diagram too large") }
+            check_diagram(code)?
             let n = 0u64
             while n < diagrams.len() && diagrams[n] != code { n += 1 }
             if n == diagrams.len() { diagrams.push(code.clone()) }

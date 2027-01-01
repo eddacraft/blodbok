@@ -2,6 +2,8 @@
 
 ## Unreleased — Blood development build
 
+Run each distinct Mermaid diagram in a separate process with a four-second timeout. A failed worker stops validation before the site is replaced.
+
 The Blood CLI now rejects leading `+++` TOML frontmatter in `check`, `build` and `migrate` before it can appear in HTML or search. See [how to share public articles with edda-web](docs/portable-markdown.md).
 
 These settings work in both the Blood and Rust builds.

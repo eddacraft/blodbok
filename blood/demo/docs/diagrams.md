@@ -36,4 +36,4 @@ sequenceDiagram
 
 ## Rendering limits
 
-The Blood Mermaid renderer runs inside blodbok. Use trusted input. Each diagram is limited to 16 KiB and 300 lines with a 4 MiB SVG limit. There is no worker timeout. A rendering failure stops publication.
+Use trusted input. Each distinct diagram runs in a child process with a four-second timeout. The source can be up to 16 KiB and 300 lines, and the SVG can be up to 4 MiB. If rendering fails, `check` and `build` report the page and leave the previous site intact.

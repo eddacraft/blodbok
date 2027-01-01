@@ -122,8 +122,9 @@ fn load(root: str, file: str, base: str, cfg: toml.Value, mut pages: Vec<Page>) 
         date: value(meta,"date",""),generated:false,order, source, rendered, hidden, rank: rank(cfg,group), slug: value(meta,"slug","") })
 }
 
-fn run() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, toml.Error, mermaid.Error } {
+fn run() needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, toml.Error, mermaid.Error } {
     let cmd = std.sys.Env.arg(0) ?? "help"
+    if cmd == "--render-mermaid" { diagram_worker()?; return }
     let version = "0.2.0-blood.dev"
     if cmd == "--version" || cmd == "-V" {
         std.sys.Stdio.write_out("blodbok $version\n")?
