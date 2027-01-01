@@ -14,8 +14,9 @@ assert.match(target,/^[a-z0-9_-]+$/);
 const binary=blood ? join('target','blood',exe) : join('target',process.argv[2]||'','release',exe);
 const version=run(binary,'--version').match(/^blodbok (\d+\.\d+\.\d+(?:-[\w.-]+)?)$/)?.[1];
 assert(version,'Unable to determine blodbok version');
-if (blood) assert(version.endsWith('-blood.dev'),'Expected a Blood development binary');
-else if (process.env.GITHUB_REF_TYPE==='tag') assert.equal(process.env.GITHUB_REF_NAME,'v'+version,'Tag must match the binary');
+assert.equal(version,readFileSync('Cargo.toml','utf8').match(/^version = "([^"]+)"$/m)[1],'Version must match Cargo.toml');
+if (blood) assert.match(run(binary,'--help'),/Blood preview/,'Expected the Blood executable');
+if (process.env.GITHUB_REF_TYPE==='tag') assert.equal(process.env.GITHUB_REF_NAME,'v'+version,'Tag must match the binary');
 const name='blodbok-'+version+'-'+target;
 const archive=name+'.tar.gz';
 const output=blood ? 'target/blood' : 'release';
@@ -33,9 +34,10 @@ try {
   assert(notices.includes(marker) && (blood || notices.includes('## Crate inventory')), 'Missing acknowledgements');
   assert(!readFileSync(binary).includes(marker), 'Generated acknowledgements must stay outside the executable');
   const rights=readdirSync('.').filter(s=>/^LICEN[CS]E(?:[.-][A-Za-z0-9.-]+)?$/.test(s));
-  copyFileSync(blood ? 'README.md' : 'RUST.md',join(dir,'README.md'));
+  copyFileSync(blood ? 'blood/README.md' : 'RUST.md',join(dir,'README.md'));
   copyFileSync(acknowledgements,join(dir,'ACKNOWLEDGEMENTS.md'));
   if (blood) {
+    copyFileSync('example/docs/brand/OFL-JetBrainsMono.txt',join(dir,'OFL-JetBrainsMono.txt'));
     for (const file of ['BLOOD-LICENSE','BLOOD-UNICODE-LICENSE.txt','BLOOD-THIRD-PARTY-NOTICES.md'])
       copyFileSync(join(output,file),join(dir,file));
   } else copyFileSync('THIRD-PARTY-NOTICES.txt',join(dir,'THIRD-PARTY-NOTICES.txt'));

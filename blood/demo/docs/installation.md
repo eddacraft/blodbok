@@ -2,9 +2,25 @@
 group: Getting started
 sidebar_position: 2
 icon: download
-description: Build the development CLI with the pinned Blood compiler.
+description: Download the Linux x86-64 preview or build from source with Blood 0.0.30.
 ---
 # Installation
+
+## Linux x86-64 download
+
+On x86-64 Linux with glibc, download the [Blood preview](https://github.com/eddacraft/blodbok/releases/download/v0.2.0-preview.4/blodbok-0.2.0-preview.4-linux-x64.tar.gz) and its [checksum](https://github.com/eddacraft/blodbok/releases/download/v0.2.0-preview.4/SHA256SUMS). Run these commands in a fresh folder. The executable needs no compiler, Node.js or Rust at runtime.
+
+```sh
+base=https://github.com/eddacraft/blodbok/releases/download/v0.2.0-preview.4
+curl -fLO "$base/blodbok-0.2.0-preview.4-linux-x64.tar.gz" &&
+curl -fLO "$base/SHA256SUMS" &&
+sha256sum --check SHA256SUMS &&
+tar -xzf blodbok-0.2.0-preview.4-linux-x64.tar.gz &&
+export PATH="$PWD/blodbok-0.2.0-preview.4-linux-x64:$PATH" &&
+blodbok --version
+```
+
+Expect `blodbok 0.2.0-preview.4`. The PATH change lasts for this shell. If your system uses musl or reports a missing glibc version, build from source.
 
 ## Build from source
 
@@ -13,14 +29,14 @@ On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and
 Clone the [blodbok repository](https://github.com/eddacraft/blodbok) and build the preview.
 
 ```sh
-git clone https://github.com/eddacraft/blodbok.git
+git clone --branch v0.2.0-preview.4 --depth 1 https://github.com/eddacraft/blodbok.git
 cd blodbok
 make
 export PATH="$PWD/target/blood:$PATH"
 blodbok --version
 ```
 
-The first build downloads and checks Blood and its packages. The executable generates sites offline.
+Expect `blodbok 0.2.0-preview.4`. The first build downloads Blood 0.0.30 and its packages and checks their SHA-256 digests. The executable generates sites offline.
 
 ## Try the example
 

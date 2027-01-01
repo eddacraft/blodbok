@@ -23,6 +23,8 @@ Keep project settings in a UTF-8 file named `blodbok.toml` beside the `docs/` di
 | `flat_groups` | Top-level groups shown without a heading |
 | `footer_text` | Optional footer text |
 | `footer_links` | Footer entries with label and page, or label and url |
+| `url` | Public site URL including any path prefix, used for canonical links and the sitemap |
+| `mount` | Path prefix for a site hosted below the domain root |
 | `trailing_slash` | Set to false to drop the final slash from public addresses and page links. Needs a url or mount |
 
 The reader’s saved colour preference overrides the configured default.

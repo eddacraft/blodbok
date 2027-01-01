@@ -1,4 +1,4 @@
-# blodbok 0.2.0-preview.3 (Rust compatibility build)
+# blodbok 0.2.0-preview.4 (Rust compatibility build)
 
 blodbok compiles a directory of Markdown into a complete static documentation site. It ships as one native executable with a small reader interface, a local search index, a preview server and a native Mermaid renderer.
 
@@ -8,9 +8,13 @@ Preview limits: use trusted inputs, keep private files outside the project, and 
 
 ## Try the Linux build
 
-Extract the Linux x86-64 archive and run these commands inside the extracted directory.
+Build from the tagged source with Rust 1.100.0 and Cargo, then run the example from the release directory.
 
 ```sh
+git clone --branch v0.2.0-preview.4 --depth 1 https://github.com/eddacraft/blodbok.git
+cd blodbok
+cargo build --locked --release
+cd target/release
 ./blodbok demo handbook
 ./blodbok serve handbook
 ```
@@ -23,7 +27,7 @@ Open http://127.0.0.1:3131/ and edit `handbook/docs/index.md`. Press Ctrl+C to s
 ./blodbok build manual
 ```
 
-Serve the contents of `manual/dist/` on any static server with directory indexes. Routes need trailing slashes. You can host a site under a prefix as links and assets are relative. A normal site needs HTTP for search and directory navigation. The separately packaged one-file manual is a local preview of the example.
+Serve the contents of `manual/dist/` on any static server with directory indexes. Routes use trailing slashes by default. You can host a site under a prefix as links and assets are relative. A normal site needs HTTP for search and directory navigation. The separately packaged one-file manual is a local preview of the example.
 
 ## Build the executable from source
 
@@ -183,7 +187,7 @@ If your tokens name custom fonts, add the font stylesheet to `styles` and keep i
 
 ### Build one governed collection
 
-The 0.2.0-preview.3 executable includes the `--policy` option.
+The 0.2.0-preview.4 executable includes the `--policy` option.
 
 Run `blodbok build handbook --policy private-run` with an immutable source tree and a separate, operator-controlled directory. Use a fresh private directory per collection, audience and mount, outside the project and its history. Protect that directory and all build logs with the operator's access controls. The operator must verify the source revision and policy independently before invoking blodbok. The command compares the supplied revisions. It does not authenticate the operator or attest to the checkout.
 

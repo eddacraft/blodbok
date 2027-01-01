@@ -56,6 +56,7 @@ For performance comparisons, run both implementations on one runner against iden
 - **Expected Outcome:** Native packages, checksums, provenance, licence inventory and a tested rollback path are available on each proposed platform.
 - **Validation:** Rehearse the [release procedure](../../docs/release-runbook.md) against reviewed Blood inputs. Require separate approval before any tag or deployment.
 - **Dependencies:** NATIVE-002, NATIVE-003
+- **Preview exception (2027-01-01):** The operator approved v0.2.0-preview.4 source and one Linux x86-64 Blood archive for trusted public projects after rehearsal. This does not qualify other platforms, private collections or subsequent versions. The general distribution dependencies remain open.
 
 ### NATIVE-005: Move to newer Blood compilers
 

@@ -1,5 +1,5 @@
 name = "blodbok"
-version = "v0.2.0-preview.3"
+version = "v0.2.0-preview.4"
 theme = "light"
 logo = "brand/icon.svg"
 styles = ["brand/header.css"]
