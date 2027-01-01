@@ -130,11 +130,11 @@ fn package_cli(arg: str) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.s
 
     // Publish only after the extracted executable and notices pass.
     let staged = "$tmp/$archive"
-    let _ = pkg_run("tar", ["-czf", staged.clone(), "-C", tmp.clone(), name.clone()])?
+    let _ = pkg_run(archive_tool()?, ["-czf", staged.clone(), "-C", tmp.clone(), name.clone()])?
     let digest = std.enc.hex_32(std.crypto.sha256(std.sys.Fs.read(staged)?.view_of()))
     let unpacked = "$tmp/unpacked"
     std.sys.Fs.create_dir(unpacked)?
-    let _ = pkg_run("tar", ["-xzf", staged.clone(), "-C", unpacked.clone()])?
+    let _ = pkg_run(archive_tool()?, ["-xzf", staged.clone(), "-C", unpacked.clone()])?
     for entry in std.sys.Fs.list(dir)? {
         if std.sys.Fs.read("$unpacked/$name/${entry.name}")? != std.sys.Fs.read("$dir/${entry.name}")? {
             fail std.sys.io(.Denied, "archive content differs: ${entry.name}")

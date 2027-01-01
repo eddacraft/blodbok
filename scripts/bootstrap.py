@@ -56,7 +56,10 @@ def main(action):
                               SOURCE_SHA256)
         tool = temp / 'tool'
         tool.mkdir()
-        subprocess.run(['tar', 'xf', compiler, '-C', tool], check=True)
+        # Just may inherit Git Bash's GNU tar, which interprets a drive
+        # letter as a remote host. Windows ships bsdtar with ZIP support.
+        tar = str(Path(os.environ['SystemRoot']) / 'System32' / 'tar.exe') if windows else 'tar'
+        subprocess.run([tar, 'xf', compiler, '-C', tool], check=True)
         blood = tool / ('bin/blood.exe' if windows else 'blood')
         env = dict(os.environ, BLOOD_OFFLINE='1')
 
@@ -69,7 +72,10 @@ def main(action):
                        check=True, cwd=runner, env=env)
         (runner / ('runner' + suffix)).replace(tasks)
         if action == 'build':
-            subprocess.run([tasks, 'build', temp, blood, host, sources], check=True, cwd=ROOT, env=env)
+            # The Blood build extracts in scratch. Keep the archive path
+            # relative to that directory, even when it is on a Windows drive.
+            subprocess.run([tasks, 'build', temp, blood, host, os.path.relpath(sources, temp).replace(os.sep, '/')],
+                           check=True, cwd=ROOT, env=env)
 
 
 if __name__ == '__main__':
