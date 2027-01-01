@@ -84,6 +84,26 @@ try {
   tested(false,'build')
   assert.equal(home(),previous)
   rmSync(draft)
+  // Exercise both the worker input boundary and publication through the parent.
+  const encoded = source => Buffer.from(source).toString('base64')
+  const chart = 'flowchart LR\n A["Café"] --> B'
+  assert.match(tested(true,'--render-mermaid',encoded(chart)),/^<svg/)
+  for (const bad of ['!',encoded('x'.repeat(16385)),encoded('x\n'.repeat(301))]) {
+    tested(false,'--render-mermaid',bad)
+  }
+  const broken = join(project,'docs','broken.md')
+  const diagram = join(output,'assets','diagram-0.svg')
+  const saved = readFileSync(diagram)
+  for (const [source,message] of [['notADiagram',/broken\.md: invalid Mermaid/],
+                                  ['x'.repeat(16385),/broken\.md: diagram too large/],
+                                  ['x\n'.repeat(301),/broken\.md: diagram too large/]]) {
+    writeFileSync(broken,'# Broken\n\n```mermaid\n'+source+'\n```\n')
+    for (const command of ['check','build']) assert.match(tested(false,command),message)
+    assert.equal(home(),previous)
+    assert.deepEqual(readFileSync(diagram),saved)
+    assert(!existsSync(join(project,'.blodbok-building')))
+  }
+  rmSync(broken)
   const config = join(project,'blodbok.toml')
   for (const bad of ['policy = "private"','styles = 7','tabs = [1]', 'logo = "unknown.svg"', 'styles = ["missing.css"]', 'edit_url = "bad"']) {
     writeFileSync(config,bad)

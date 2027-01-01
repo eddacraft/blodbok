@@ -9,7 +9,7 @@ fn safe(name: str) -> bool {
 }
 
 fn publish(root: str, cfg: toml.Value, files: Vec<str>, pages: Vec<Page>, blog: Vec<str>, write: bool)
-    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, mermaid.Error } {
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
     let dir = "$root/.blodbok-building"
     let old = "$root/.blodbok-previous"
     let target = "$root/dist"
@@ -39,9 +39,7 @@ fn publish(root: str, cfg: toml.Value, files: Vec<str>, pages: Vec<Page>, blog: 
     }
     let images = Vec.new<str>()
     for source in diagrams {
-        let svg = mermaid.render_svg(source, mermaid.Style.light()) catch { _ => fail std.sys.io(.Denied,"${owners[images.len()]}: invalid Mermaid") }
-        if svg.len() > 4194304 { fail std.sys.io(.Denied,"large SVG") }
-        images.push(svg)
+        images.push(render_diagram(source,owners[images.len()])?)
     }
     if !write { return }
     if std.sys.Fs.exists(old)? || std.sys.Fs.exists(dir)? { fail std.sys.io(.Denied,dir) }

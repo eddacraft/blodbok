@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | NATIVE | eddacraft | high | In Progress |
 
-**Last reviewed:** 2026-12-30
+**Last reviewed:** 2027-01-01
 
 ## Purpose
 
@@ -26,14 +26,16 @@ For performance comparisons, run both implementations on one runner against iden
 
 ### NATIVE-001: Switch the default build
 
-- **Status:** In Progress
+- **Status:** Merged: 2027-01-01
 - **Intent:** Build and exercise the Blood CLI without invoking a Rust generator.
 - **Expected Outcome:** The default build produces the Blood CLI. The demo and public publishing contracts pass. Unsupported policy requests fail before writing. The development archive includes its own notices and stays outside tag drafts.
 - **Validation:** Run `make test`, extract and smoke-test `make package`, inspect linked libraries and run the existing native matrix. Record platform limits separately. Keep the Rust compatibility checks green.
+- **Evidence:** [Native checks on b726b5d](https://github.com/eddacraft/blodbok/actions/runs/53098050939) passed on Linux, macOS and Windows. Both the local Linux x86-64 build and the extracted Blood 0.0.28 development archive passed 17 CLI and 23 publishing tests. The archive matched the job checksum and the eight documents matched Git or the pinned compiler. The binary needs glibc including GLIBC_ABI_DT_RELR. Switching back to the previous development binary rebuilt both manuals unchanged. This evidence covers the default build only. Recheck changed archives before distribution.
 
 ### NATIVE-002: Improve authoring and rendering
 
-- **Status:** Draft
+- **Status:** In Progress
+- **Diagram evidence:** On Linux, `python3 scripts/test-diagram-worker.py` interrupted real workers during check and build. The parent reaped both, reported the page, timed out the stopped worker after four seconds and preserved the previous output. The paired example comparison matched 33 files and 71 search targets. Local preview and larger-project checks remain open.
 - **Intent:** Close reader and authoring gaps in pure Blood.
 - **Expected Outcome:** Local preview retains the last valid site on errors. Diagram processing has bounded execution. Highlighting and navigation work across the demo and a larger real project.
 - **Validation:** Exercise failed rebuilds, resource limits, code spans, heading fragments, keyboard navigation and narrow viewports. Repeat the paired comparison after changes.

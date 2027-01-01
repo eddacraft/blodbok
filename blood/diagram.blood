@@ -1,0 +1,38 @@
+namespace native
+
+fn check_diagram(source: str) fails { std.sys.IoError } {
+    if source.len() > 16384 { fail std.sys.io(.Denied,"diagram too large") }
+    let count = 0u64
+    for _ in source.lines() { count += 1 }
+    if count > 300 { fail std.sys.io(.Denied,"diagram too large") }
+}
+
+// The internal worker never opens a project or writes site files.
+fn diagram_worker() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, mermaid.Error } {
+    let arg = std.sys.Env.arg(1) ?? fail std.sys.io(.Denied,"missing diagram")
+    if arg.len() > 21848 || std.sys.Env.arg(2) is .Some(_) { fail std.sys.io(.Denied,"invalid diagram argument") }
+    let source = std.enc.base64_decode_vec(arg,.Standard)?.to_str()?
+    check_diagram(source)?
+    let svg = mermaid.render_svg(source,mermaid.Style.light())?
+    if svg.len() > 4194304 { fail std.sys.io(.Denied,"large SVG") }
+    std.sys.Stdio.write_out(svg)?
+}
+
+fn render_diagram(source: str, owner: str) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    let cmd = std.sys.command(std.sys.Process.self_path()?)
+    std.sys.arg(mut cmd,"--render-mermaid")
+    // Encode the bounded source to avoid platform-specific command-line quoting.
+    std.sys.arg(mut cmd,std.enc.base64_str(source,.Standard))
+    std.sys.timeout(mut cmd,4000000000u64)
+    let result = std.sys.Process.run_status(cmd) catch {
+        e => {
+            if e.kind is .TimedOut { fail std.sys.io(.TimedOut,"$owner: Mermaid exceeded 4 seconds") }
+            fail std.sys.io(e.kind,"$owner: cannot run Mermaid worker")
+        }
+    }
+    if result.timed_out { fail std.sys.io(.TimedOut,"$owner: Mermaid exceeded 4 seconds") }
+    if !(result.status is .Code { code: 0 }) || !result.stdout.starts_with("<svg") || result.stdout.len() > 4194304 {
+        fail std.sys.io(.Denied,"$owner: invalid Mermaid or worker failed")
+    }
+    result.stdout
+}

@@ -103,7 +103,7 @@ See the [Rust compatibility preview](RUST.md) for its commands and full referenc
 ## Preview limits
 
 - **Everything under `docs/` can become public.** Images and other media are copied even if only a draft uses them. Keep private files outside the project.
-- **Trusted input only.** The renderer does not sandbox hostile documents. Blood renders Mermaid in process without a time limit, so a bad diagram can crash or stall the build.
+- **Trusted input only.** The renderer does not sandbox hostile documents. Each distinct Mermaid diagram runs in a child process with a four-second timeout. A failed diagram stops the build and preserves the previous site.
 - **Markdown only.** MDX, JSX and framework plugins are unsupported.
 - **No release.** This preview is available from source. There are no published binaries.
 
