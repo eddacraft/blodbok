@@ -1,7 +1,7 @@
 // Run from the repository root after a native release build.
 // Packages contain the executable and notices. Nothing from a local docs build.
 import {execFileSync} from 'node:child_process';
-import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {chmodSync,copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
@@ -45,6 +45,11 @@ try {
     copyFileSync(file,join(dir,file));
   copyFileSync('web/Inter-OFL.txt',join(dir,'Inter-OFL.txt'));
   copyFileSync(binary, join(dir,exe));
+  // Do not inherit group-write permissions from a shared checkout.
+  if (blood && process.platform === 'linux') {
+    chmodSync(dir,0o755);
+    for (const file of readdirSync(dir)) chmodSync(join(dir,file),file===exe ? 0o755 : 0o644);
+  }
   run('tar','-czf',dest,'-C',tmp,name);
   const digest=createHash('sha256').update(readFileSync(dest)).digest('hex');
   writeFileSync(dest+'.sha256',digest+'  '+archive+'\n');
