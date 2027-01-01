@@ -15,30 +15,52 @@ blodbok turns Markdown into fast, searchable documentation sites. One binary, wi
 </picture>
 
 > [!IMPORTANT]
-> blodbok is a development preview. There are no releases yet, so you build it from source. Use it only for projects you trust and whose every file can be public. See [preview limits](#preview-limits).
+> **[v0.2.0-preview.4](https://github.com/eddacraft/blodbok/releases/tag/v0.2.0-preview.4)** is a preview. Use it only for projects you trust and whose every file can be public. See [preview limits](#preview-limits).
 
 ## Quick start
 
-On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and Clang 16 or later. The local server below uses Python 3. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
+On x86-64 Linux with glibc, download the [Blood preview](https://github.com/eddacraft/blodbok/releases/download/v0.2.0-preview.4/blodbok-0.2.0-preview.4-linux-x64.tar.gz) and its [checksum](https://github.com/eddacraft/blodbok/releases/download/v0.2.0-preview.4/SHA256SUMS). Run these commands in a fresh folder. The executable needs no compiler, Node.js or Rust at runtime.
 
 ```sh
-git clone https://github.com/eddacraft/blodbok.git
-cd blodbok
-make
-export PATH="$PWD/target/blood:$PATH"
+base=https://github.com/eddacraft/blodbok/releases/download/v0.2.0-preview.4
+curl -fLO "$base/blodbok-0.2.0-preview.4-linux-x64.tar.gz" &&
+curl -fLO "$base/SHA256SUMS" &&
+sha256sum --check SHA256SUMS &&
+tar -xzf blodbok-0.2.0-preview.4-linux-x64.tar.gz &&
+export PATH="$PWD/blodbok-0.2.0-preview.4-linux-x64:$PATH" &&
+blodbok --version
+```
+
+Expect `blodbok 0.2.0-preview.4`. The PATH change lasts for this shell. If your system uses musl or reports a missing glibc version, build from source.
+
+### Try the manual
+
+```sh
 blodbok demo handbook
 blodbok build handbook
 ```
 
-The first build downloads a pinned compiler and checks its SHA-256 digest. After that, generating a site needs no network.
-
-`handbook/dist/` now holds the illustrated manual shown above. Serve it with any static server that supports directory indexes:
+`handbook/dist/` now holds the illustrated manual shown above. Serve it with Python 3 or any static server that supports directory indexes.
 
 ```sh
 python3 -m http.server 8000 --directory handbook/dist
 ```
 
 Open [localhost:8000](http://localhost:8000/). To change a page, edit it under `handbook/docs/`, run `blodbok build handbook` again and refresh.
+
+## Build from source
+
+On x86-64 Linux, install Git, Make, Node.js 22 or later, curl, tar, binutils and Clang 16 or later. Make sure `clang` is on your PATH. For Ubuntu’s `clang-19` package, run `export PATH="/usr/lib/llvm-19/bin:$PATH"` first.
+
+```sh
+git clone --branch v0.2.0-preview.4 --depth 1 https://github.com/eddacraft/blodbok.git
+cd blodbok
+make
+export PATH="$PWD/target/blood:$PATH"
+blodbok --version
+```
+
+The first build downloads Blood 0.0.30 and checks the archive digests. Site generation works offline.
 
 ## Start your own site
 
@@ -105,7 +127,7 @@ See the [Rust compatibility preview](RUST.md) for its commands and full referenc
 - **Everything under `docs/` can become public.** Images and other media are copied even if only a draft uses them. Keep private files outside the project.
 - **Trusted input only.** The renderer does not sandbox hostile documents. Each distinct Mermaid diagram runs in a child process with a four-second timeout. A failed diagram stops the build and preserves the previous site.
 - **Markdown only.** MDX, JSX and framework plugins are unsupported.
-- **No release.** This preview is available from source. There are no published binaries.
+- **Compatibility.** Blood and Rust can generate different heading links for punctuation and inline code. Check existing bookmarks with `blodbok check manual --routes routes.txt` before switching builds.
 
 ## Develop
 

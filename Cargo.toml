@@ -1,6 +1,6 @@
 [package]
 name = "blodbok-docs"
-version = "0.2.0-preview.3"
+version = "0.2.0-preview.4"
 edition = "2024"
 rust-version = "1.100"
 description = "A single-binary documentation site generator"

@@ -36,4 +36,4 @@ sequenceDiagram
 
 ## Rendering limits
 
-Use trusted input. Each distinct diagram runs in a child process with a four-second timeout. The source can be up to 16 KiB and 300 lines, and the SVG can be up to 4 MiB. If rendering fails, `check` and `build` report the page and leave the previous site intact.
+Use trusted input. Each distinct diagram runs in a child process with a four-second timeout. The child runs with your permissions. Local process monitors may see the encoded diagram source. The source can be up to 16 KiB and 300 lines, and the SVG can be up to 4 MiB. If rendering fails, `check` and `build` report the page and leave the previous site intact.

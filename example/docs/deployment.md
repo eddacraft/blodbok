@@ -19,7 +19,7 @@ Upload the contents of `dist/` as one release. Keep the hidden ownership marker 
 
 ## Hosting rules
 
-- Serve `index.html` for directory requests and redirect paths without their trailing slash.
+- Serve `index.html` for directory requests. By default, redirect slashless paths to the directory URL. If you set `trailing_slash = false`, configure the host to serve those paths directly.
 - Serve CSS, JavaScript, JSON, SVG and WOFF2 files with their usual media types.
 - Forward the complete `assets/` tree alongside your page routes.
 - Revalidate assets on deployment. File names are stable across builds.

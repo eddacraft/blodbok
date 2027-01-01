@@ -8,24 +8,13 @@ description: The blodbok executable contains the generator, preview server, diag
 
 The blodbok executable contains the generator, preview server, diagram renderer, reader interface and illustrated manual.
 
-## Use the Linux binary
-
-On x86-64 Linux, extract the release archive and run these commands from the extracted folder.
-
-```sh
-mkdir -p "$HOME/.local/bin"
-install -m 755 blodbok "$HOME/.local/bin/blodbok"
-export PATH="$HOME/.local/bin:$PATH"
-blodbok --version
-```
-
-To keep the command available after closing the terminal, include `$HOME/.local/bin` in your shell’s startup path.
-
 ## Build from source
 
-Use Rust 1.100.0 and Cargo. From the source directory, run the tests and install locally.
+Use Rust 1.100.0 and Cargo for the compatibility build.
 
 ```sh
+git clone --branch v0.2.0-preview.4 --depth 1 https://github.com/eddacraft/blodbok.git
+cd blodbok
 cargo test --locked
 cargo install --locked --path .
 blodbok --version

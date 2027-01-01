@@ -177,7 +177,8 @@ jobs:
           if-no-files-found: error
   draft:
     name: Prepare Rust compatibility draft only
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # This one trusted-input preview ships only the separately rehearsed Blood archive.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_name != 'v0.2.0-preview.4'
     needs: [ci, acknowledgements, verify]
     runs-on: ubuntu-latest
     permissions:

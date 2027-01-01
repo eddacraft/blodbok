@@ -125,13 +125,13 @@ fn load(root: str, file: str, base: str, cfg: toml.Value, mut pages: Vec<Page>) 
 fn run() needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, toml.Error, mermaid.Error } {
     let cmd = std.sys.Env.arg(0) ?? "help"
     if cmd == "--render-mermaid" { diagram_worker()?; return }
-    let version = "0.2.0-blood.dev"
+    let version = "0.2.0-preview.4"
     if cmd == "--version" || cmd == "-V" {
         std.sys.Stdio.write_out("blodbok $version\n")?
         return
     }
     if cmd == "help" || cmd == "-h" || cmd == "--help" {
-        std.sys.Stdio.write_out("blodbok $version | Blood development build for public Markdown projects\n\n  blodbok init <folder>                 Create a starter project\n  blodbok demo <folder>                 Create the illustrated manual\n  blodbok check [folder] [--routes file] Validate pages, diagrams and links\n  blodbok build [folder]                Generate a static site in dist/\n  blodbok migrate <docs> <new folder>   Import Markdown from Docusaurus\n  blodbok --version                     Show the build version\n\nUse the Rust preview for live reload and governed collections.\n")?
+        std.sys.Stdio.write_out("blodbok $version | Blood preview for public Markdown projects\n\n  blodbok init <folder>                 Create a starter project\n  blodbok demo <folder>                 Create the illustrated manual\n  blodbok check [folder] [--routes file] Validate pages, diagrams and links\n  blodbok build [folder]                Generate a static site in dist/\n  blodbok migrate <docs> <new folder>   Import Markdown from Docusaurus\n  blodbok --version                     Show the build version\n\nUse the Rust preview for live reload and governed collections.\n")?
         return
     }
     // Parse the complete invocation before opening any project files.

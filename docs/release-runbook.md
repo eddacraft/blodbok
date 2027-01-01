@@ -2,6 +2,15 @@
 
 A merge, a GitHub draft, binary publication and a docs deployment each need their own evidence. This runbook grants no authority to tag, publish or switch traffic.
 
+## v0.2.0-preview.4 trusted-input exception
+
+The operator approved a public source prerelease and one Linux x86-64 Blood binary after rehearsal. This tag skips the Rust draft job. Keep all other tags on the existing path.
+
+1. Require successful native and CodeQL checks on the reviewed main commit. Verify the tag is unused. Download the Linux Blood artifact from that push, match the digest to the job log and sidecar, inspect the archive and compare documents with Git and the pinned compiler.
+2. Test the extracted binary with both contract suites, the worker interruption test, a standalone demo and rollback to the previous development build. Record the dynamic dependencies and build run.
+3. Push only the approved tag at that commit. Verify the tag checks and repeat the rehearsal on the tag artifact. Prepare a GitHub prerelease draft with just the Linux tarball and SHA256SUMS. Download the draft and verify both files before publishing. Check the public downloads and tagged source anonymously.
+4. Publish the manual from the matching main revision. Verify installation, navigation and the version label. If withdrawal is necessary, stop distribution and direct users to the previous reviewed source revision. There is no earlier public binary to restore. Never move the tag.
+
 ## Blood development builds
 
 Use `make package` for local checks. The Linux development archive stays outside the Rust release directory and tag workflow. Its notices come from the pinned Blood compiler and the reader. A Blood release requires separate review of supported platforms, notices, diagram isolation, publication policy and the intended channel. Keep the Rust preview available while those decisions are open.

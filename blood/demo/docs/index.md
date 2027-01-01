@@ -2,11 +2,11 @@
 group: Getting started
 sidebar_position: 1
 icon: book
-description: blodbok turns Markdown into fast, searchable documentation sites. The Blood development build is for trusted public projects.
+description: blodbok turns Markdown into fast, searchable documentation sites. Use this Blood preview for trusted projects whose files can be public.
 ---
 # Introduction
 
-blodbok turns Markdown into fast, searchable documentation sites. The Blood development build is for trusted public projects.
+blodbok turns Markdown into fast, searchable documentation sites. Use this Blood preview for trusted projects whose files can be public.
 
 ![A red sailboat crossing a quiet blue inlet](img/passage.webp)
 

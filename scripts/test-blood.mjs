@@ -18,7 +18,12 @@ function run(cwd, ok, ...args) {
 }
 try {
   const tested = (ok,...args) => run(project,ok,...args)
-  assert.match(run(tmp,true,'--version'),/^blodbok [\d.]+-blood\.dev\n$/)
+  const version = readFileSync('Cargo.toml','utf8').match(/^version = "([^"]+)"$/m)[1]
+  assert.equal(run(tmp,true,'--version'),`blodbok ${version}\n`)
+  assert.match(run(tmp,true,'--help'),/Blood preview/)
+  for (const file of ['blood/demo/blodbok.toml','example/blodbok.toml']) {
+    assert(readFileSync(file,'utf8').split(/\r?\n/).includes(`version = "v${version}"`),file)
+  }
   // Exercise the shared edda-web authoring subset independently of the demo.
   run(tmp,true,'init','portable')
   const portable = join(tmp,'portable')
@@ -78,7 +83,7 @@ try {
   assert(existsSync(join(output,'assets/media/OFL-test.txt')))
   const home = () => readFileSync(join(output,'index.html'),'utf8')
   const previous = home()
-  assert.match(previous,/Blood development/)
+  assert(previous.includes('v'+version))
   assert(!existsSync(join(output,'draft')))
   writeFileSync(draft,'---\ndraft: false\ndraft: true\n---\n# Ambiguous')
   tested(false,'build')

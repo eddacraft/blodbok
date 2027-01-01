@@ -8,9 +8,11 @@ description: Release notes for the standalone blodbok documentation generator.
 
 Release notes for the standalone blodbok documentation generator.
 
-## Blood development build
+## 0.2.0-preview.4
 
-blodbok now uses Blood for the public Markdown generator. The following entries describe Rust preview candidates. Commands for governed collections remain available there.
+The [Linux x86-64 download](https://github.com/eddacraft/blodbok/releases/tag/v0.2.0-preview.4) uses Blood 0.0.30 and runs each distinct Mermaid diagram in a child process. A four-second timeout stops a stalled diagram before it can replace the previous site. The Blood CLI also rejects leading TOML front matter delimited by `+++`.
+
+Both builds support footer links, flat sidebar groups and optional slashless page links. See [configuration](configuration.md) for the settings. Use the Rust compatibility build for live reload and governed publishing.
 
 ## 0.2.0-preview.3
 

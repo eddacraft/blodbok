@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — Blood development build
+## 0.2.0-preview.4 — 1 January 2027
+
+The first versioned public preview includes source and a Linux x86-64 Blood executable for trusted public projects. It uses Blood 0.0.30 and requires glibc. The Rust compatibility build retains live reload and governed publishing.
 
 Run each distinct Mermaid diagram in a separate process with a four-second timeout. A failed worker stops validation before the site is replaced.
 
@@ -12,8 +14,7 @@ These settings work in both the Blood and Rust builds.
 - Show pages outside a sidebar category with `flat_groups`.
 - Drop the final slash from page links, canonical links, feeds and the sitemap with `trailing_slash = false`. It needs a `url` or a `mount`.
 - Add social preview tags to listed pages when `url` is set, and feed links when `blog` is set.
-
-- Use `make` to build blodbok in Blood and `make test` to run the CLI and publishing contracts. The Rust preview remains available for live reload and governed collections. Its release checks and approvals cover Rust only.
+- Use `make` to build blodbok in Blood and `make test` to run the CLI and publishing contracts. The Rust preview remains available for live reload and governed collections.
 - Give the illustrated manual an eddacraft header through its own `logo` and `styles` settings. The default theme for other sites is unchanged.
 
 ## 0.2.0-preview.3 — candidate
