@@ -1,0 +1,35 @@
+namespace lantern
+
+// Defined only for the reviewed policy with all three records listed,
+// search/navigation/pager enabled and the exact approved asset closure.
+fn decision(route: str) -> str {
+    let result="{\"route\":\"${route}\","
+    result.push(r#""reason":"listed","html":true,"embeddedSource":false,"navigation":true,"pager":true,"search":true,"sitemap":false,"feed":false,"alias":false,"edit":false,"summary":false,"agent":false,"query":false,"publicEvidence":false,"diagnostics":false,"offlineDefault":false}"#)
+    result
+}
+
+fn manifest() needs { std.sys.Fs } fails { std.sys.IoError } {
+    for k in ["request","policy"] {
+        let digest=std.enc.hex_32(std.crypto.sha256(std.sys.Fs.read("$k.json")?.view_of()))
+        let expected=if k=="request" { "730b18414b33ce065624e2ad04d6dd0a0915f572a42e16e1307273ff164bf896" }
+                     else { "b7a71079245cc639c83a59dc1e13209f84db71eb386de34d48632810a661ee48" }
+        if digest!=expected { fail deny() }
+    }
+    let output=r#"{"scope":{"collection":"east","audience":"public","policy":"P1","source":"S1","mount":"/manual/"},"records":{"#
+    let ids:Vec<str> = ["first","home","second"]
+    let routes=["/manual/east/","/manual/","/manual/west/"]
+    for i in 0u64..ids.len() {
+        if i>0 { output.push(",") }
+        output.push("\"${ids[i]}\":${decision(routes[i])}")
+    }
+    output.push("},\"assets\":{")
+    let assets:Vec<str> = ["fonts/inter.woff2","lamps.svg","route.svg","station.css"]
+    for i in 0u64..assets.len() {
+        if i>0 { output.push(",") }
+        let key=assets[i]
+        let path=if key=="route.svg" { "diagram-0.svg" } else { "media/$key" }
+        output.push("\"$key\":{\"route\":\"/manual/assets/$path\",\"reason\":\"approved\",\"assets\":true}")
+    }
+    output.push("},\"offline\":{\"records\":${std.json.encode(ids)},\"assets\":${std.json.encode(assets)}}}")
+    std.sys.write_text("manifest.json",output)?
+}

@@ -1,0 +1,6 @@
+Package {
+    name: "lantern"
+    src: "."
+    entry: "lantern.main"
+    caps: [.Fs, .Env, .Stdio]
+}

@@ -49,6 +49,7 @@ For performance comparisons, run both implementations on one runner against iden
 - **Validation:** Replay the relevant NEXT fixtures and negative controls against Blood. Check private output separation and revocation independently before requesting adoption.
 - **Dependencies:** NATIVE-001
 - **Scope (2027-01-02):** [Lantern-only native qualification](../verification/offline/native.md) authorised. No consumer cutover, new approvals or release.
+- **Evidence:** [Private Linux observation and reproduction](../../tests/native_lantern/README.md) passed for the pinned synthetic input. The general policy and distribution gates remain open.
 
 ### NATIVE-004: Qualify distribution
 
