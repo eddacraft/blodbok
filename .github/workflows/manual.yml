@@ -1,11 +1,15 @@
 name: Publish the manual
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/manual.yml']
 permissions:
   contents: read
 concurrency: github-pages
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '926bba99cc1c71fb39cb6135fe0082cc0d75cd0b566bb5463d0d127251947af1')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
