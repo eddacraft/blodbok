@@ -3,6 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,13 @@ def main(action):
     key = platform.system(), platform.machine().lower()
     if key not in HOSTS:
         raise SystemExit(f'No pinned Blood compiler for {key}')
+    cc = shutil.which(os.environ.get('BLOOD_CC', 'clang'))
+    if not cc:
+        raise SystemExit('Set BLOOD_CC to Clang 19 or later')
+    banner = subprocess.check_output([cc, '--version'], text=True).splitlines()[0]
+    version = re.search(r'\bclang version (\d+)\.', banner)
+    if not version or int(version[1]) < 19:
+        raise SystemExit(f'Clang 19 or later required, found {banner}')
     host, digest = HOSTS[key]
     windows = key[0] == 'Windows'
     suffix = '.exe' if windows else ''
@@ -61,7 +69,7 @@ def main(action):
         tar = str(Path(os.environ['SystemRoot']) / 'System32' / 'tar.exe') if windows else 'tar'
         subprocess.run([tar, 'xf', compiler, '-C', tool], check=True)
         blood = tool / ('bin/blood.exe' if windows else 'blood')
-        env = dict(os.environ, BLOOD_OFFLINE='1')
+        env = dict(os.environ, BLOOD_OFFLINE='1', BLOOD_CC=cc)
 
         # Isolate the runner's compiler store from the generator workspace.
         runner = temp / 'runner'

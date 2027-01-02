@@ -40,12 +40,16 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Select Clang 19
+        run: |
+          if ! command -v clang-19; then
+            sudo apt-get update -qq
+            sudo apt-get install -y clang-19
+          fi
+          echo "BLOOD_CC=$(command -v clang-19)" >> "$GITHUB_ENV"
+          echo /usr/lib/llvm-19/bin >> "$GITHUB_PATH"
       - name: Build Blood and run public CLI contracts
         run: |
-          # Blood 0.0.30 supports Clang 16+ on x86-64. Use the hosted toolchain.
-          clang --version
-          test "$(clang -dumpversion | cut -d. -f1)" -ge 16
-          export BLOOD_CC="$(command -v clang)"
           just test
           python3 scripts/test-diagram-worker.py
           if GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v0.invalid target/tasks package --blood; then
@@ -150,6 +154,12 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Select upstream Clang on macOS
+        if: runner.os == 'macOS'
+        run: |
+          if ! test -x "$(brew --prefix llvm)/bin/clang"; then brew install llvm; fi
+          echo "BLOOD_CC=$(brew --prefix llvm)/bin/clang" >> "$GITHUB_ENV"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
       - name: Check Blood demo on native hosts
         if: runner.os != 'Linux'
         run: |
