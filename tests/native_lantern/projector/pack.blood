@@ -1,0 +1,35 @@
+namespace lantern
+
+// The reviewed inventory fixes the complete set and canonical sort order.
+// The only call site supplies these paths after independently checking consent.
+fn pack() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    // Only the independently supplied, LF-encoded Lantern rehearsal grant.
+    let approval=std.sys.Fs.read("approval.json")?
+    if std.enc.hex_32(std.crypto.sha256(approval.view_of()))!="16a8ca67027428175ad1cbd9b0a6bff34351221a360dfd2bf7f68f89f2e14949" { fail deny() }
+    let raw=std.sys.Fs.read_text("site/assets/search.json")?
+    let rows=std.json.decode<Vec<Vec<str>>>(raw) ?? fail deny()
+    let tsv=""
+    for row in rows {
+        if row.len()!=5 { fail deny() }
+        tsv.push("${row[0]}\t${row[1]}\t${row[2]}\t${row[3]}\t${row[4]}\n")
+    }
+    std.sys.write_text("search.tsv",tsv)?
+    let data=std.bytes.Bytes.new()
+    data.push_str("BLODBOK")
+    data.push_byte(0)
+    let paths=std.sys.Fs.read_text("paths")?
+    for key in paths.lines() {
+        if key.starts_with("/") || key.contains("..") || key.contains("\\") || key.len()>255 { fail deny() }
+        let file=std.sys.Fs.read(key)?
+        if file.len()>214333 { fail deny() }
+        data.push_u16_be(key.len().to_u16())
+        data.push_u32_be(file.len().to_u32())
+        data.push_str(key)
+        data.push_bytes(file.view_of())
+    }
+    if std.enc.hex_32(std.crypto.sha256(data.view_of()))!="8f36a41c0dd6b9beeef5c147fe5664f5892c679fe6217188e22a05a1669e48f8" { fail deny() }
+    let code="namespace reader\nfn payload() -> str { \""
+    std.enc.push_base64(mut code,data.view_of(),data.len(),.Standard)
+    code.push("\" }\n")
+    std.sys.write_text("src/site.blood",code)?
+}

@@ -1,0 +1,16 @@
+{
+  "render_ns": 289519731,
+  "package_ns": 7382978824,
+  "size": 854424,
+  "overhead": 640091,
+  "search_ns": [
+    43025170,
+    64638263,
+    17498028,
+    16790069,
+    6898903
+  ],
+  "hits": 2,
+  "external_attempts": 0,
+  "residual_listeners": 0
+}

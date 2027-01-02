@@ -1,0 +1,64 @@
+namespace lantern
+
+// One immutable public projection. No product CLI command and no network.
+fn deny() -> std.sys.IoError { std.sys.io(.Denied,"E_POLICY") }
+
+fn remove_block(input: str, start: str, finish: str) -> str fails { std.sys.IoError } {
+    let begin=input.find(start) ?? fail deny()
+    let end=input.find_from(finish,begin) ?? fail deny()
+    "${input[0..begin]}${input[end+finish.len()..]}"
+}
+
+fn page(input: str, station: bool, edge: str) -> str fails { std.sys.IoError } {
+    // The regular public preview exposes the page source. No public stage
+    // ever becomes the reader root. All three affordances must be present.
+    let doc=remove_block(input,r#"<button id="bb-copy-page""#,"</button>")?
+    doc=remove_block(doc,r#"<button class="source-view""#,"</button>")?
+    doc=remove_block(doc,r#"<dialog id="bb-source""#,"</dialog>")?
+    doc=doc.replace("<article>\n","<article>")
+    if station {
+        let style=r#"<link rel="stylesheet" href="/manual/assets/media/station.css">"#
+        doc=doc.replace("\n\n<script defer","\n$style\n<script defer")
+    } else {
+        let alt=edge.replace("&","&amp;").replace(">","&gt;")
+        doc=doc.replace("alt=\"Diagram\"","alt=\"Diagram — $alt\"")
+        doc=doc.replace("</figure>\n</article>","</figure></article>")
+    }
+    doc
+}
+
+fn missing(base: str, name: str) -> str {
+    let html=""
+    html.push("<!doctype html>\n<html lang=\"en\" data-theme=\"light\"><head>\n")
+    html.push("<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+    html.push("<meta name=\"robots\" content=\"noindex\"><title>Page not found · $name</title>\n")
+    html.push("<script src=\"${base}assets/mode.js\"></script>\n")
+    html.push("<link rel=\"stylesheet\" href=\"${base}assets/blodbok.css\">\n")
+    html.push("</head><body><main class=\"wrap\"><div class=\"context\"><span>$name / 404</span></div>\n")
+    html.push("<h1>Page not found</h1><article><p>This page may have moved.</p>\n")
+    html.push("<a href=\"$base\">Return to $name</a></article></main></body></html>")
+    html
+}
+
+fn project() needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    manifest()?
+    let source=std.sys.Fs.read_text("docs/index.md")?
+    let lines=source.split("flowchart LR\n")
+    if lines.len()!=2 { fail deny() }
+    let edge=lines[1].split("\n")[0].clone()
+    for path in ["index.html","east/index.html","west/index.html"] {
+        let target="dist/$path"
+        let html=page(std.sys.Fs.read_text(target)?,path!="index.html",edge)?
+        std.sys.write_text(target,html)?
+    }
+    std.sys.write_text("dist/assets/diagram-0.svg",diagram(edge)?)?
+    std.sys.write_text("dist/404.html",missing("/manual/","Documentation"))?
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+    let mode=std.sys.Env.arg(0) ?? return 2
+    if mode=="project" { project() catch { _ => return 1 } }
+    else if mode=="pack" { pack() catch { _ => return 1 } }
+    else { return 2 }
+    0
+}
