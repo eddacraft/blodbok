@@ -43,11 +43,12 @@ For performance comparisons, run both implementations on one runner against iden
 
 ### NATIVE-003: Verify governed publishing
 
-- **Status:** Draft
+- **Status:** In Progress
 - **Intent:** Reimplement governed workflows in Blood before moving any private collection.
 - **Expected Outcome:** The publication boundary, agent exports, versions, freshness, example verification and offline workflows meet their original obligations. Unsupported combinations fail closed.
 - **Validation:** Replay the relevant NEXT fixtures and negative controls against Blood. Check private output separation and revocation independently before requesting adoption.
 - **Dependencies:** NATIVE-001
+- **Scope (2027-01-02):** [Lantern-only native qualification](../verification/offline/native.md) authorised. No consumer cutover, new approvals or release.
 
 ### NATIVE-004: Qualify distribution
 
